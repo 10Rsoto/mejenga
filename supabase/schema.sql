@@ -178,6 +178,8 @@ create or replace function public.anotarme(p_jugador uuid) returns integer
 language plpgsql security definer set search_path = public as $$
 declare v_f date := proximo_lunes(); v_pos integer;
 begin
+  -- las anotaciones solo abren el lunes (hora de Costa Rica); los administradores pueden anotar a mano cualquier día
+  if extract(isodow from (now() at time zone 'America/Costa_Rica')) <> 1 then raise exception 'SOLO_LUNES' using errcode = 'P0001'; end if;
   if not exists (select 1 from jugadores where id = p_jugador) then raise exception 'NO_EXISTE' using errcode = 'P0001'; end if;
   if (select count(*) from anotaciones where fecha = v_f) >= 40 then raise exception 'LLENO' using errcode = 'P0001'; end if;
   if (select count(*) from movimientos where jugador_id = p_jugador and creado > now() - interval '10 minutes') >= 6 then raise exception 'LIMITE' using errcode = 'P0001'; end if;
@@ -320,3 +322,35 @@ end $$;
 
 revoke all on function public._costo(int[], int, int[], text[], text[], int[], int[], int, int, int), public.armar_equipos(uuid[], int) from public, anon;
 grant execute on function public.armar_equipos(uuid[], int) to authenticated;
+
+-- ---------- el jugador edita sus datos (cualquier día), confirmando con su teléfono ----------
+create or replace function public.editar_mis_datos(p_jugador uuid, p_tel text, p_apodo text, p_pos text, p_tel_nuevo text)
+returns text language plpgsql security definer set search_path = public as $$
+declare
+  v_tel text := regexp_replace(coalesce(p_tel, ''), '[^0-9]', '', 'g');
+  v_nuevo text := regexp_replace(coalesce(p_tel_nuevo, ''), '[^0-9]', '', 'g');
+  v_ap text := btrim(regexp_replace(coalesce(p_apodo, ''), '\s+', ' ', 'g'));
+  v_pos text := lower(btrim(coalesce(p_pos, '')));
+  v_guardado text;
+begin
+  if (select count(*) from movimientos where jugador_id = p_jugador and creado > now() - interval '10 minutes') >= 6 then return 'LIMITE'; end if;
+  select tel into v_guardado from fichas where jugador_id = p_jugador;
+  if v_guardado is null then return 'NO_EXISTE'; end if;
+  if char_length(v_tel) < 8 or char_length(v_guardado) < 8 or right(v_tel, 8) <> right(v_guardado, 8) then
+    insert into movimientos (jugador_id, accion) values (p_jugador, 'edicion_rechazada');   -- cuenta para el límite de intentos
+    return 'TELEFONO_NO_COINCIDE';
+  end if;
+  if char_length(v_ap) > 30 or v_ap ~ '[<>{}|\[\]]' then return 'APODO'; end if;
+  if v_ap <> '' and exists (select 1 from jugadores j where j.id <> p_jugador and j.apodo <> '' and sin_tildes(j.apodo) = sin_tildes(v_ap)) then return 'APODO_USADO'; end if;
+  if v_pos not in ('alero', 'poste') then return 'POSICION'; end if;
+  if v_nuevo <> '' then
+    if char_length(v_nuevo) < 8 or char_length(v_nuevo) > 15 then return 'TELEFONO'; end if;
+    if exists (select 1 from fichas f where f.jugador_id <> p_jugador and right(f.tel, 8) = right(v_nuevo, 8)) then return 'YA_INSCRITO'; end if;
+    update fichas set tel = v_nuevo where jugador_id = p_jugador;
+  end if;
+  update jugadores set apodo = v_ap, pos = v_pos where id = p_jugador;
+  insert into movimientos (jugador_id, accion) values (p_jugador, 'edicion');
+  return 'OK';
+end $$;
+revoke all on function public.editar_mis_datos(uuid, text, text, text, text) from public;
+grant execute on function public.editar_mis_datos(uuid, text, text, text, text) to anon, authenticated;

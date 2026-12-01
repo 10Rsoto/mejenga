@@ -174,11 +174,13 @@ body:not(.dueno) .solo-dueno{display:none!important}
   <section id="login" class="hide">
     <form class="card" id="loginForm" novalidate>
       <h2>Entrar como administrador</h2>
-      <p class="hint">Te mandamos un enlace al correo; no hay contraseña.</p>
       <label for="l-email">Correo</label>
-      <input id="l-email" type="email" autocomplete="email" inputmode="email">
+      <input id="l-email" type="email" autocomplete="username" inputmode="email">
+      <label for="l-pass">Contraseña</label>
+      <input id="l-pass" type="password" autocomplete="current-password">
       <p class="err" id="l-err"></p>
-      <div class="bar"><button class="pri" type="submit" id="l-ok">Enviarme el enlace</button><button type="button" id="l-volver" class="ghost">Volver</button></div>
+      <div class="bar"><button class="pri" type="submit" id="l-ok">Entrar</button><button type="button" id="l-volver" class="ghost">Volver</button></div>
+      <p class="hint" style="margin-top:14px">¿Olvidaste la contraseña o todavía no tenés? <button type="button" id="l-link" class="ghost" style="min-height:32px;padding:2px 8px;text-decoration:underline;border:0">Mandarme un enlace al correo</button></p>
     </form>
   </section>
 
@@ -280,6 +282,16 @@ body:not(.dueno) .solo-dueno{display:none!important}
         <h2>Movimientos recientes</h2>
         <p class="hint">Inscripciones, anotaciones y bajas hechas desde el link, por si algo no cuadra.</p>
         <ul class="list log" id="movs"></ul>
+      </div>
+      <div class="card">
+        <h2>Mi contraseña</h2>
+        <p class="hint">Para entrar con correo y contraseña. Mínimo 8 caracteres.</p>
+        <div class="row">
+          <div><label for="p-1">Nueva contraseña</label><input id="p-1" type="password" autocomplete="new-password"></div>
+          <div><label for="p-2">Repetila</label><input id="p-2" type="password" autocomplete="new-password"></div>
+        </div>
+        <p class="hint" id="p-msg"></p>
+        <div class="bar"><button id="p-ok" class="pri">Guardar contraseña</button></div>
       </div>
       <div class="card">
         <h2>Sesión</h2>
@@ -905,7 +917,7 @@ $('#admOk').addEventListener('click', async () => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ $('#admMsg').textContent = 'Escribí un correo válido.'; return; }
   const r = await sb.from('admins').insert({email, dueno: false});
   if (r.error){ $('#admMsg').textContent = r.error.code === '23505' ? 'Ese correo ya es administrador.' : 'No se pudo agregar.'; return; }
-  $('#admEmail').value = ''; $('#admMsg').textContent = 'Agregado. Para que pueda entrar la primera vez hay que invitarlo desde Supabase (Authentication → Users → Invite).';
+  $('#admEmail').value = ''; $('#admMsg').textContent = 'Agregado. Para que pueda entrar, creale el usuario en Supabase (Authentication → Users → Add user → Create new user) con su correo y una contraseña temporal, marcando Auto Confirm User. Después él la cambia en Ajustes.';
   await cargarAdmin();
 });
 $('#admList').addEventListener('click', async e => {
@@ -924,12 +936,29 @@ $('#adminBtn').addEventListener('click', () => { if (admin){ preview = false; vi
 $('#l-volver').addEventListener('click', () => { loginOpen = false; vista(); });
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const email = $('#l-email').value.trim().toLowerCase(), err = $('#l-err');
+  const email = $('#l-email').value.trim().toLowerCase(), pass = $('#l-pass').value, err = $('#l-err');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ err.textContent = 'Escribí un correo válido.'; return; }
+  if (!pass){ err.textContent = 'Escribí tu contraseña.'; return; }
   $('#l-ok').disabled = true; err.textContent = '';
-  const r = await sb.auth.signInWithOtp({email, options: {emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true}});
-  $('#l-ok').disabled = false;
-  err.textContent = r.error ? 'No se pudo enviar el enlace. Esperá un minuto e intentá de nuevo.' : 'Listo: revisá tu correo y abrí el enlace en este mismo navegador.';
+  const r = await sb.auth.signInWithPassword({email, password: pass});
+  $('#l-ok').disabled = false; $('#l-pass').value = '';
+  if (r.error){ err.textContent = 'Correo o contraseña incorrectos.'; return; }
+  await revisarSesion(r.data && r.data.session);
+});
+$('#l-link').addEventListener('click', async () => {
+  const email = $('#l-email').value.trim().toLowerCase(), err = $('#l-err');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ err.textContent = 'Escribí tu correo arriba y tocá de nuevo.'; return; }
+  const r = await sb.auth.signInWithOtp({email, options: {emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false}});
+  err.textContent = r.error ? 'No se pudo enviar el enlace ahora (hay un límite de correos por hora). Intentá más tarde.' : 'Listo: revisá tu correo y abrí el enlace en este mismo celular.';
+});
+$('#p-ok').addEventListener('click', async () => {
+  const a = $('#p-1').value, b = $('#p-2').value, msg = $('#p-msg');
+  if (a.length < 8){ msg.textContent = 'Usá al menos 8 caracteres.'; return; }
+  if (a !== b){ msg.textContent = 'Las dos contraseñas no coinciden.'; return; }
+  $('#p-ok').disabled = true;
+  const r = await sb.auth.updateUser({password: a});
+  $('#p-ok').disabled = false; $('#p-1').value = ''; $('#p-2').value = '';
+  msg.textContent = r.error ? 'No se pudo guardar: probá con otra contraseña más larga.' : 'Contraseña guardada. Desde ahora podés entrar con tu correo y esta contraseña.';
 });
 async function revisarSesion(s){
   session = s || null;

@@ -106,6 +106,7 @@ ol.steps{padding-left:22px;margin:6px 0}ol.steps li{margin:6px 0}
 .foot button{background:none;border:0;color:var(--mut);text-decoration:underline;min-height:44px}
 .log li{font-size:14px;padding:4px 0;border-bottom:1px solid var(--line)}
 .hide{display:none!important}
+body:not(.dueno) .solo-dueno{display:none!important}
 </style>
 </head>
 <body>
@@ -225,14 +226,14 @@ ol.steps{padding-left:22px;margin:6px 0}ol.steps li{margin:6px 0}
           <button id="publicar" class="pri">Mostrar en el link</button>
         </div>
         <div class="teams" id="equipos"></div>
-        <p class="hint">El nivel es la suma de categorías (A=3, B=2, C=1). Solo los administradores lo ven.</p>
+        <p class="hint solo-dueno">El nivel es la suma de categorías (A=3, B=2, C=1). Solo vos lo ves.</p>
       </div>
     </div>
 
     <div id="tab-jugadores" class="hide">
       <div class="card">
         <h2>Jugadores <span id="njug" class="tag"></span></h2>
-        <p class="hint">Categoría y teléfono solo los ven los administradores. A = de los más fuertes, B = medio, C = recreativo.</p>
+        <p class="hint solo-dueno">Categoría y teléfono solo los ves vos. A = de los más fuertes, B = medio, C = recreativo.</p>
         <input id="pbuscar" placeholder="Buscar jugador…" aria-label="Buscar jugador" style="margin-top:10px">
         <div id="plist"></div>
       </div>
@@ -243,9 +244,9 @@ ol.steps{padding-left:22px;margin:6px 0}ol.steps li{margin:6px 0}
           <div><label for="a-apellido">Apellido</label><input id="a-apellido" autocomplete="off" maxlength="30"></div>
           <div><label for="a-apellido2">Segundo apellido</label><input id="a-apellido2" autocomplete="off" placeholder="Solo si se repite" maxlength="30"></div>
           <div><label for="a-apodo">Apodo</label><input id="a-apodo" autocomplete="off" maxlength="30"></div>
-          <div><label for="a-tel">Teléfono</label><input id="a-tel" type="tel" inputmode="tel" autocomplete="off" placeholder="8888 8888"></div>
+          <div class="solo-dueno"><label for="a-tel">Teléfono</label><input id="a-tel" type="tel" inputmode="tel" autocomplete="off" placeholder="8888 8888"></div>
           <div><label for="a-pos">Posición</label><select id="a-pos"></select></div>
-          <div><label for="a-cat">Categoría</label><select id="a-cat"><option>A</option><option selected>B</option><option>C</option></select></div>
+          <div class="solo-dueno"><label for="a-cat">Categoría</label><select id="a-cat"><option>A</option><option selected>B</option><option>C</option></select></div>
         </div>
         <p class="err" id="a-err"></p>
         <div class="bar"><button id="a-ok" class="pri">Agregar jugador</button></div>
@@ -253,7 +254,14 @@ ol.steps{padding-left:22px;margin:6px 0}ol.steps li{margin:6px 0}
     </div>
 
     <div id="tab-ajustes" class="hide">
-      <div class="card">
+      <div class="card solo-dueno">
+        <h2>Administradores</h2>
+        <p class="hint">Pueden manejar asistencia, llegadas, equipos y jugadores, pero nunca ven categorías, teléfonos ni estas reglas.</p>
+        <ul class="list log" id="admList"></ul>
+        <div class="bar"><input id="admEmail" type="email" class="grow" placeholder="correo@ejemplo.com" aria-label="Correo del nuevo administrador"><button id="admOk" class="pri">Agregar</button></div>
+        <p class="hint" id="admMsg"></p>
+      </div>
+      <div class="card solo-dueno">
         <h2>Reglas de categoría</h2>
         <div class="row">
           <div><label for="r-a">Máximo de A por equipo</label><input id="r-a" type="number" min="1" max="4" inputmode="numeric"></div>
@@ -316,7 +324,6 @@ let admin = false, dueno = false, preview = false, session = null;
 let fichas = {};                 // id -> {cat, tel}
 let est = {reglas: {a: 1, b0: 2, b1: 2}, encabezado: '', alias: {}, tel: {}};
 let lleg = {fecha: '', present: [], last: null};
-let cfg = {sep: []};
 let teams = null, modo = 'asis';
 
 const toastEl = $('#toast'); let toastT;
@@ -328,6 +335,7 @@ const fechaKey = () => { const d = lunes(); return d.getFullYear() + '-' + Strin
 const vivo = id => jug.some(j => j.id === id);
 const J = id => jug.find(j => j.id === id);
 const catOf = id => (fichas[id] && fichas[id].cat) || 'B';
+const catChip = id => dueno ? `<span class="cat c${catOf(id)}">${catOf(id)}</span>` : '';
 const R = () => ({a: 1, b0: 2, b1: 2, ...(est.reglas || {})});
 
 async function copy(t){
@@ -357,24 +365,27 @@ async function cargarVivo(){
   render();
 }
 async function cargarAdmin(){
-  const [f, a, d, m] = await Promise.all([
-    sb.from('fichas').select('jugador_id,cat,tel'),
+  const nada = Promise.resolve({data: null});
+  const [f, a, d, m, ad] = await Promise.all([
+    dueno ? sb.from('fichas').select('jugador_id,cat,tel') : nada,
     sb.from('ajustes').select('clave,valor'),
-    dueno ? sb.from('ajustes_dueno').select('valor').eq('clave', 'sep').maybeSingle() : Promise.resolve({data: null}),
-    sb.from('movimientos').select('jugador_id,accion,creado').order('creado', {ascending: false}).limit(40)
+    dueno ? sb.from('ajustes_dueno').select('valor').eq('clave', 'reglas').maybeSingle() : nada,
+    sb.from('movimientos').select('jugador_id,accion,creado').order('creado', {ascending: false}).limit(40),
+    dueno ? sb.from('admins').select('email,dueno').order('email') : nada
   ]);
   fichas = {}; (f.data || []).forEach(x => fichas[x.jugador_id] = {cat: x.cat, tel: x.tel});
   est.tel = {}; Object.entries(fichas).forEach(([k, v]) => { if (v.tel) est.tel[k] = v.tel; });
   (a.data || []).forEach(x => {
-    if (x.clave === 'config'){ est.reglas = x.valor.reglas || est.reglas; est.encabezado = x.valor.encabezado || ''; est.alias = x.valor.alias || {}; }
+    if (x.clave === 'config'){ est.encabezado = x.valor.encabezado || ''; est.alias = x.valor.alias || {}; }
     if (x.clave === 'llegadas') lleg = {fecha: x.valor.fecha || '', present: x.valor.present || [], last: x.valor.last || null};
   });
   if (lleg.fecha !== fechaKey()) lleg = {fecha: fechaKey(), present: [], last: null};
-  cfg = {sep: d.data && d.data.valor && Array.isArray(d.data.valor.sep) ? d.data.valor.sep : []};
+  if (d.data && d.data.valor) est.reglas = {...est.reglas, ...d.data.valor};
+  admins = ad.data || [];
   movs = m.data || [];
   render();
 }
-let movs = [];
+let movs = [], admins = [];
 let saveT = {};
 function guardarAjuste(clave, valor){
   clearTimeout(saveT[clave]);
@@ -383,12 +394,15 @@ function guardarAjuste(clave, valor){
     if (r.error) toast('No se pudo guardar');
   }, 500);
 }
-const guardarConfig = () => guardarAjuste('config', {reglas: est.reglas, encabezado: est.encabezado, alias: est.alias});
+const guardarConfig = () => guardarAjuste('config', {encabezado: est.encabezado, alias: est.alias});
+let reglasT;
+function guardarReglas(){ clearTimeout(reglasT); reglasT = setTimeout(async () => { const r = await sb.from('ajustes_dueno').upsert({clave: 'reglas', valor: est.reglas}); if (r.error) toast('No se pudo guardar'); }, 400); }
 const guardarLleg = () => guardarAjuste('llegadas', lleg);
 
 /* ---------- vistas ---------- */
 function vista(){
   const adm = admin && !preview;
+  document.body.classList.toggle('dueno', !!dueno);
   $('#admin').classList.toggle('hide', !adm);
   $('#jugador').classList.toggle('hide', adm || loginOpen);
   $('#login').classList.toggle('hide', !loginOpen || adm);
@@ -562,7 +576,7 @@ function renderAsis(){
     an.forEach((id, i) => {
       const j = J(id), ok = i < ca.conf;
       if (i === ca.conf) html += '<li class="sep">' + esc(esperaTxt(an.length)) + '</li>';
-      html += `<li data-id="${esc(id)}"><span class="num">${i + 1}</span><span class="cat c${catOf(id)}">${catOf(id)}</span><span class="who">${esc(corto(j))} <span class="tag">${esc(posName(j.pos))}</span></span><span class="st ${ok ? 'j' : 'e'}">${ok ? 'Confirmado' : 'Espera'}</span>${btns(i)}</li>`;
+      html += `<li data-id="${esc(id)}"><span class="num">${i + 1}</span>${catChip(id)}<span class="who">${esc(corto(j))} <span class="tag">${esc(posName(j.pos))}</span></span><span class="st ${ok ? 'j' : 'e'}">${ok ? 'Confirmado' : 'Espera'}</span>${btns(i)}</li>`;
     });
     $('#asis').innerHTML = html || '<li class="hint" style="border:0">Nadie anotado todavía.</li>';
   } else {
@@ -571,7 +585,7 @@ function renderAsis(){
     ids.forEach((id, i) => {
       const j = J(id), ok = juega.has(id);
       const nota = an.length && !conf.has(id) ? (an.includes(id) ? ' · en espera de asistencia' : ' · no anotado') : '';
-      html += `<li data-id="${esc(id)}"><span class="num">${i + 1}</span><span class="cat c${catOf(id)}">${catOf(id)}</span><span class="who">${esc(corto(j))} <span class="tag">${esc(posName(j.pos) + nota)}</span></span><span class="st ${ok ? 'j' : (c.juegan ? 'e' : '')}">${ok ? 'Juega' : (c.juegan ? 'Espera' : '—')}</span>${btns(i)}</li>`;
+      html += `<li data-id="${esc(id)}"><span class="num">${i + 1}</span>${catChip(id)}<span class="who">${esc(corto(j))} <span class="tag">${esc(posName(j.pos) + nota)}</span></span><span class="st ${ok ? 'j' : (c.juegan ? 'e' : '')}">${ok ? 'Juega' : (c.juegan ? 'Espera' : '—')}</span>${btns(i)}</li>`;
     });
     $('#asis').innerHTML = html || '<li class="hint" style="border:0">Nadie ha llegado todavía.</li>';
   }
@@ -747,7 +761,7 @@ $('#chatRes').addEventListener('click', async e => {
     const ev = pend[+r.dataset.i];
     if (!r.querySelector('input').checked || !ev.id || !vivo(ev.id)) continue;
     if (ev.manual && ev.sender){
-      if (digits(ev.sender).length >= 8 && !(fichas[ev.id] && fichas[ev.id].tel)){ await sb.from('fichas').upsert({jugador_id: ev.id, cat: catOf(ev.id), tel: digits(ev.sender).slice(-15)}); }
+      if (dueno && digits(ev.sender).length >= 8 && !(fichas[ev.id] && fichas[ev.id].tel)){ await sb.from('fichas').upsert({jugador_id: ev.id, cat: catOf(ev.id), tel: digits(ev.sender).slice(-15)}); }
       else est.alias[norm(ev.sender)] = ev.id;
     }
     if (ev.tipo === 'in' && !an.has(ev.id)){ an.add(ev.id); nuevos.push(ev.id); }
@@ -765,9 +779,6 @@ $('#chatOk').addEventListener('click', () => {
 });
 
 /* ---------- armado de equipos ---------- */
-function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const r = Math.floor(Math.random() * (i + 1)); [a[i], a[r]] = [a[r], a[i]]; } return a; }
-function marcas(j){ return [idKey(j), norm(j.apodo)].filter(Boolean); }
-function coincide(j, l){ const m = marcas(j); return (l || []).some(x => m.includes(norm(x))); }
 function faltas(cats, r){
   const nA = cats.filter(c => c === 'A').length, nB = cats.filter(c => c === 'B').length, out = [];
   if (nA > r.a) out.push(nA + ' A');
@@ -775,64 +786,23 @@ function faltas(cats, r){
   if (nB > mb) out.push(nB + ' B' + (nA ? ' junto a una A' : ' sin A'));
   return out;
 }
-function armar(ids, k){
-  const r = R();
-  const P = ids.map(id => jug.find(j => j.id === id)).filter(Boolean).map(j => ({id:j.id, p:PTS[catOf(j.id)], c:catOf(j.id), g:posGrp(j.pos), j}));
-  const idx = new Map(P.map((x, i) => [x.id, i]));
-  const pairs = [];
-  (cfg.sep || []).forEach(s => {
-    const A = P.filter(x => coincide(x.j, s.a)), B = P.filter(x => coincide(x.j, s.b));
-    A.forEach(a => B.forEach(b => { if (a !== b) pairs.push([idx.get(a.id), idx.get(b.id)]); }));
-  });
-  const cost = (T) => {
-    const team = new Array(P.length); T.forEach((t, i) => t.forEach(x => team[x] = i));
-    let c = 0;
-    const sums = T.map(t => t.reduce((s, x) => s + P[x].p, 0));
-    const mS = sums.reduce((a, b) => a + b, 0) / T.length;
-    sums.forEach(s => c += (s - mS) ** 2 * 6);
-    T.forEach(t => {
-      const nA = t.filter(x => P[x].c === 'A').length, nB = t.filter(x => P[x].c === 'B').length;
-      c += Math.max(0, nA - r.a) * 150 + Math.max(0, nB - (nA ? r.b1 : r.b0)) * 120;
-      const nF = t.filter(x => P[x].g === 'F').length, nC = t.filter(x => P[x].g === 'C').length;
-      c += (nF - nC) ** 2 * 1.5;
-    });
-    ['A','B','C'].forEach(g => { const n = T.map(t => t.filter(x => P[x].c === g).length); c += (Math.max(...n) - Math.min(...n)) ** 2; });
-    pairs.forEach(([a, b]) => { if (team[a] === team[b]) c += 1000; });
-    return c;
-  };
-  const sols = [];
-  for (let rr = 0; rr < 12; rr++){
-    const order = shuffle(P.map((_, i) => i)).sort((a, b) => P[b].p - P[a].p);
-    const T = Array.from({length:k}, () => []);
-    order.forEach((x, i) => { const rnd = Math.floor(i / k), pos = i % k; T[rnd % 2 ? k - 1 - pos : pos].push(x); });
-    let cur = cost(T);
-    for (let it = 0; it < 2500; it++){
-      const a = Math.floor(Math.random() * k); let b = Math.floor(Math.random() * (k - 1)); if (b >= a) b++;
-      const ia = Math.floor(Math.random() * T[a].length), ib = Math.floor(Math.random() * T[b].length);
-      [T[a][ia], T[b][ib]] = [T[b][ib], T[a][ia]];
-      const nc = cost(T);
-      if (nc <= cur) cur = nc; else [T[a][ia], T[b][ib]] = [T[b][ib], T[a][ia]];
-    }
-    sols.push({T: T.map(t => t.map(x => P[x].id)), c: cur});
-  }
-  const best = Math.min(...sols.map(s => s.c));
-  const pick = shuffle(sols.filter(s => s.c <= best + 0.6))[0].T;
-  /* los equipos con quienes llegaron antes entran a jugar primero */
-  const pos = new Map(ids.map((id, i) => [id, i]));
-  const avg = t => t.reduce((s, id) => s + pos.get(id), 0) / t.length;
-  return pick.sort((a, b) => avg(a) - avg(b));
-}
 
-function hacer(){
+let armando = false;
+async function hacer(){
+  if (armando) return;
   const ids = prioridad(), c = cupo(ids.length);
   if (!c.t){ toast('Se ocupan al menos 8 para dos equipos'); return; }
-  teams = armar(ids.slice(0, c.juegan), c.t);
+  armando = true; ['#armar', '#rearmar'].forEach(x => { $(x).disabled = true; }); $('#armar').textContent = 'Armando…';
+  const r = await sb.rpc('armar_equipos', {p_ids: ids.slice(0, c.juegan), p_k: c.t});
+  armando = false; ['#armar', '#rearmar'].forEach(x => { $(x).disabled = false; }); $('#armar').textContent = 'Armar equipos';
+  if (r.error || !Array.isArray(r.data)){ toast('No se pudieron armar los equipos'); return; }
+  teams = r.data;
   lleg.last = {T: teams, espera: ids.slice(c.juegan)}; guardarLleg(); renderTeams();
   $('#resultado').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 $('#armar').addEventListener('click', hacer);
 $('#rearmar').addEventListener('click', hacer);
-const ordenEq = (a, b) => ('FCU'.indexOf(posGrp(a.pos)) - 'FCU'.indexOf(posGrp(b.pos))) || (PTS[catOf(b.id)] - PTS[catOf(a.id)]);
+const ordenEq = (a, b) => ('FCU'.indexOf(posGrp(a.pos)) - 'FCU'.indexOf(posGrp(b.pos))) || (dueno ? PTS[catOf(b.id)] - PTS[catOf(a.id)] : corto(a).localeCompare(corto(b), 'es'));
 function mixTxt(t){
   const n = g => t.filter(j => posGrp(j.pos) === g).length;
   return [[n('F'), 'alero', 'aleros'], [n('C'), 'poste', 'postes'], [n('U'), 'sin posición', 'sin posición']].filter(x => x[0]).map(x => x[0] + ' ' + (x[0] === 1 ? x[1] : x[2])).join(' · ');
@@ -847,7 +817,7 @@ function renderTeams(){
   box.classList.remove('hide');
   $('#equipos').innerHTML = T.map((t, i) => {
     const f = faltas(t.map(j => catOf(j.id)), r);
-    return `<article class="team t${i % 4}${courtOf(i, T.length).startsWith('Afuera') ? ' wait' : ''}"><header><div class="court">${courtOf(i, T.length)}</div><h3>Equipo ${i + 1}</h3><div class="mix">nivel ${t.reduce((s, j) => s + PTS[catOf(j.id)], 0)} · ${esc(mixTxt(t))}</div>${f.length ? `<div class="warn">No se pudo evitar: ${esc(f.join(', '))}</div>` : ''}</header><ol>${t.map(j => `<li><b>${esc(corto(j))}</b><span class="tag">${esc(posName(j.pos))}</span><span class="cat c${catOf(j.id)}">${catOf(j.id)}</span></li>`).join('')}</ol></article>`;
+    return `<article class="team t${i % 4}${courtOf(i, T.length).startsWith('Afuera') ? ' wait' : ''}"><header><div class="court">${courtOf(i, T.length)}</div><h3>Equipo ${i + 1}</h3><div class="mix">${dueno ? 'nivel ' + t.reduce((s, j) => s + PTS[catOf(j.id)], 0) + ' · ' : ''}${esc(mixTxt(t))}</div>${dueno && f.length ? `<div class="warn">No se pudo evitar: ${esc(f.join(', '))}</div>` : ''}</header><ol>${t.map(j => `<li><b>${esc(corto(j))}</b><span class="tag">${esc(posName(j.pos))}</span>${catChip(j.id)}</li>`).join('')}</ol></article>`;
   }).join('') + (W.length ? `<article class="team wait"><header><div class="court">Lista de espera</div><h3>Esperan</h3><div class="mix">Entran por orden de llegada</div></header><ol>${W.map((j, i) => `<li><b>${i + 1}. ${esc(corto(j))}</b><span class="tag">${esc(posName(j.pos))}</span></li>`).join('')}</ol></article>` : '');
 }
 function teamsText(){
@@ -874,9 +844,9 @@ function renderPlist(){
     const c = catOf(j.id), t = (fichas[j.id] && fichas[j.id].tel) || '';
     return `<div class="pl" data-id="${esc(j.id)}"><div class="nm"><b>${esc(full(j))}</b><span class="tag">${j.apodo ? '“' + esc(j.apodo) + '”' : 'sin apodo'}</span></div>
       <select data-f="pos" aria-label="Posición">${posOpts(j.pos)}</select>
-      <input type="tel" inputmode="tel" data-f="tel" value="${esc(t)}" placeholder="Teléfono" aria-label="Teléfono">
+      ${dueno ? `<input type="tel" inputmode="tel" data-f="tel" value="${esc(t)}" placeholder="Teléfono" aria-label="Teléfono">
       <span class="seg" role="group" aria-label="Categoría">${['A','B','C'].map(x => `<button data-cat="${x}" class="${x}${c === x ? ' on' : ''}">${x}</button>`).join('')}</span>
-      <button class="del${armedDel === j.id ? ' armed' : ''}" data-del="1" aria-label="Eliminar">${armedDel === j.id ? '¿Seguro?' : '✕'}</button></div>`;
+      <button class="del${armedDel === j.id ? ' armed' : ''}" data-del="1" aria-label="Eliminar">${armedDel === j.id ? '¿Seguro?' : '✕'}</button>` : ''}</div>`;
   }).join('') : '<p class="hint">Sin jugadores.</p>';
 }
 $('#pbuscar').addEventListener('input', renderPlist);
@@ -912,7 +882,7 @@ $('#a-ok').addEventListener('click', async () => {
   err.textContent = '';
   const r = await sb.from('jugadores').insert(d).select('id').single();
   if (r.error){ err.textContent = 'No se pudo guardar: revisá que el nombre tenga solo letras.'; return; }
-  await setFicha(r.data.id, {cat: $('#a-cat').value, tel: digits($('#a-tel').value).slice(-15)});
+  if (dueno) await setFicha(r.data.id, {cat: $('#a-cat').value, tel: digits($('#a-tel').value).slice(-15)});
   ['#a-nombre', '#a-apellido', '#a-apellido2', '#a-apodo', '#a-tel'].forEach(s => $(s).value = ''); $('#a-pos').value = '';
   toast('Agregado'); await cargarPublico();
 });
@@ -922,17 +892,32 @@ function renderAjustes(){
   const r = R(); if (document.activeElement && !['r-a', 'r-b0', 'r-b1'].includes(document.activeElement.id)){ $('#r-a').value = r.a; $('#r-b0').value = r.b0; $('#r-b1').value = r.b1; }
   if (document.activeElement !== $('#enc')) $('#enc').value = est.encabezado || ENC0;
   $('#sesTxt').textContent = session ? 'Entraste como ' + session.user.email + '.' : '';
+  $('#admList').innerHTML = admins.map(a => `<li style="display:flex;align-items:center;gap:10px"><span class="grow" style="flex:1">${esc(a.email)}${a.dueno ? ' <span class="tag">(súper administrador)</span>' : ''}</span>${a.dueno ? '' : `<button data-quitar="${esc(a.email)}" aria-label="Quitar">Quitar</button>`}</li>`).join('');
   const acc = {inscripcion: 'se inscribió', anotado: 'se anotó', no_voy: 'dijo que ya no va'};
   $('#movs').innerHTML = movs.length ? movs.map(m => `<li>${esc(new Date(m.creado).toLocaleString('es-CR', {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}))} · <b>${esc(corto(J(m.jugador_id)))}</b> ${esc(acc[m.accion] || m.accion)}</li>`).join('') : '<li class="hint">Sin movimientos todavía.</li>';
 }
 [['#r-a', 'a'], ['#r-b0', 'b0'], ['#r-b1', 'b1']].forEach(([s, k]) => $(s).addEventListener('change', e => {
   const v = Math.max(0, Math.min(4, parseInt(e.target.value, 10) || 0));
-  est.reglas = {...R(), [k]: k === 'a' ? Math.max(1, v) : v}; guardarConfig(); render();
+  est.reglas = {...R(), [k]: k === 'a' ? Math.max(1, v) : v}; guardarReglas(); render();
 }));
+$('#admOk').addEventListener('click', async () => {
+  const email = $('#admEmail').value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ $('#admMsg').textContent = 'Escribí un correo válido.'; return; }
+  const r = await sb.from('admins').insert({email, dueno: false});
+  if (r.error){ $('#admMsg').textContent = r.error.code === '23505' ? 'Ese correo ya es administrador.' : 'No se pudo agregar.'; return; }
+  $('#admEmail').value = ''; $('#admMsg').textContent = 'Agregado. Para que pueda entrar la primera vez hay que invitarlo desde Supabase (Authentication → Users → Invite).';
+  await cargarAdmin();
+});
+$('#admList').addEventListener('click', async e => {
+  const email = e.target.dataset.quitar; if (!email) return;
+  if (e.target.dataset.armed !== '1'){ e.target.dataset.armed = '1'; e.target.textContent = '¿Seguro?'; e.target.classList.add('del', 'armed'); return; }
+  const r = await sb.from('admins').delete().eq('email', email);
+  toast(r.error ? 'No se pudo quitar' : 'Administrador quitado'); await cargarAdmin();
+});
 $('#enc').addEventListener('change', e => { const v = e.target.value.trim(); est.encabezado = v && v !== ENC0 ? v.slice(0, 300) : ''; guardarConfig(); render(); });
 $('#verJug').addEventListener('click', () => { preview = true; vista(); scrollTo(0, 0); });
 $('#volverBtn').addEventListener('click', () => { preview = false; vista(); });
-$('#salir').addEventListener('click', async () => { await sb.auth.signOut(); admin = dueno = false; session = null; fichas = {}; cfg = {sep: []}; vista(); });
+$('#salir').addEventListener('click', async () => { await sb.auth.signOut(); admin = dueno = false; session = null; fichas = {}; admins = []; vista(); });
 
 /* ---------- login ---------- */
 $('#adminBtn').addEventListener('click', () => { if (admin){ preview = false; vista(); return; } loginOpen = true; vista(); scrollTo(0, 0); $('#l-email').focus(); });
@@ -950,7 +935,7 @@ async function revisarSesion(s){
   session = s || null;
   if (!session){ admin = dueno = false; vista(); return; }
   const [a, d] = await Promise.all([sb.rpc('es_admin'), sb.rpc('es_dueno')]);
-  admin = !!a.data; dueno = !!d.data;
+  admin = !!a.data; dueno = admin && !!d.data;
   if (!admin){ $('#l-err').textContent = 'Este correo no es administrador.'; await sb.auth.signOut(); session = null; loginOpen = true; vista(); return; }
   loginOpen = false; preview = false; vista();
   await cargarAdmin();

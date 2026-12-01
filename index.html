@@ -929,7 +929,7 @@ $('#admList').addEventListener('click', async e => {
 $('#enc').addEventListener('change', e => { const v = e.target.value.trim(); est.encabezado = v && v !== ENC0 ? v.slice(0, 300) : ''; guardarConfig(); render(); });
 $('#verJug').addEventListener('click', () => { preview = true; vista(); scrollTo(0, 0); });
 $('#volverBtn').addEventListener('click', () => { preview = false; vista(); });
-$('#salir').addEventListener('click', async () => { await sb.auth.signOut(); admin = dueno = false; session = null; fichas = {}; admins = []; vista(); });
+$('#salir').addEventListener('click', async () => { await sb.auth.signOut({scope: 'local'}); admin = dueno = false; session = null; fichas = {}; admins = []; vista(); });
 
 /* ---------- login ---------- */
 $('#adminBtn').addEventListener('click', () => { if (admin){ preview = false; vista(); return; } loginOpen = true; vista(); scrollTo(0, 0); $('#l-email').focus(); });
@@ -958,6 +958,9 @@ $('#p-ok').addEventListener('click', async () => {
   $('#p-ok').disabled = true;
   const r = await sb.auth.updateUser({password: a});
   $('#p-ok').disabled = false; $('#p-1').value = ''; $('#p-2').value = '';
+  if (r.error && /session/i.test(String(r.error.code || r.error.message))){
+    msg.textContent = 'Tu sesión venció. Tocá Salir y volvé a entrar; después guardá la contraseña.'; return;
+  }
   msg.textContent = r.error ? 'No se pudo guardar: probá con otra contraseña más larga.' : 'Contraseña guardada. Desde ahora podés entrar con tu correo y esta contraseña.';
 });
 async function revisarSesion(s){
@@ -976,6 +979,10 @@ async function revisarSesion(s){
   vista();
   await cargarPublico();
   const {data} = await sb.auth.getSession();
+  if (data.session){
+    const u = await sb.auth.getUser();   // confirma con el servidor que la sesión siga viva
+    if (u.error || !u.data || !u.data.user){ await sb.auth.signOut({scope: 'local'}); data.session = null; }
+  }
   await revisarSesion(data.session);
   sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' && (!session || session.user.id !== s.user.id)) revisarSesion(s); if (ev === 'SIGNED_OUT') revisarSesion(null); });
   setInterval(() => { if (!document.hidden) cargarVivo(); }, 20000);

@@ -130,6 +130,17 @@ body:not(.dueno) .solo-dueno{display:none!important}
     <div class="card" id="anotCard">
       <h2 id="anotT">Lunes</h2>
       <div id="meBox"></div>
+      <form id="editBox" class="hide" novalidate style="margin-top:14px;border-top:1px solid var(--line);padding-top:6px">
+        <h3 style="font-size:22px;margin:8px 0 0">Editar mis datos</h3>
+        <div class="row">
+          <div><label for="e-apodo">Apodo</label><input id="e-apodo" maxlength="30" autocomplete="nickname"></div>
+          <div><label for="e-pos">Posición</label><select id="e-pos"></select></div>
+          <div><label for="e-telnuevo">Teléfono nuevo <span class="tag">(solo si cambió)</span></label><input id="e-telnuevo" type="tel" inputmode="tel" maxlength="20"></div>
+          <div><label for="e-tel">Confirmá con tu teléfono registrado</label><input id="e-tel" type="tel" inputmode="tel" maxlength="20" placeholder="8888 8888"></div>
+        </div>
+        <p class="err" id="e-err"></p>
+        <div class="bar"><button class="pri" type="submit" id="e-ok">Guardar cambios</button><button type="button" class="ghost" id="e-cancel">Cancelar</button></div>
+      </form>
       <div id="quienBox" class="hide">
         <p style="margin:6px 0 0">¿Quién sos? Buscá tu nombre:</p>
         <input id="quienQ" placeholder="Escribí tu nombre o apodo…" aria-label="Buscar tu nombre" autocomplete="off" style="margin-top:10px">
@@ -151,6 +162,7 @@ body:not(.dueno) .solo-dueno{display:none!important}
 
     <form class="card" id="inscribite" novalidate>
       <h2>¿Primera vez? Inscribite</h2>
+      <p class="hint" style="margin-top:0">Podés inscribirte cualquier día; las anotaciones para jugar se abren el lunes.</p>
       <p class="hint">Un nombre y un apellido. Si alguien ya se llama igual, te vamos a pedir el segundo apellido o un apodo.</p>
       <div class="row">
         <div><label for="f-nombre">Nombre</label><input id="f-nombre" autocomplete="given-name" placeholder="Ej. Pablo" maxlength="30"></div>
@@ -354,7 +366,7 @@ async function copy(t){
   try { await navigator.clipboard.writeText(t); toast('Copiado'); }
   catch(e){ const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast('Copiado'); } catch(_){ toast('No se pudo copiar'); } a.remove(); }
 }
-const ERR = {NOMBRE: 'Revisá el nombre y el apellido: solo letras, un nombre y un apellido.', APODO: 'El apodo tiene caracteres no permitidos.', POSICION: 'Elegí tu posición.', TELEFONO: 'Escribí tu número de teléfono (8 dígitos).', LIMITE: 'Demasiados intentos seguidos. Probá de nuevo en unos minutos.', YA_INSCRITO: 'Ese teléfono ya está inscrito: buscá tu nombre arriba.', DUPLICADO: 'Ya hay alguien con ese nombre: agregá tu segundo apellido o un apodo distinto.', APODO_USADO: 'Ese apodo ya lo usa otro jugador.', NO_EXISTE: 'No encontramos tu nombre. Volvé a elegirlo.', LLENO: 'La lista ya está llena.'};
+const ERR = {SOLO_LUNES: 'Las anotaciones se abren el lunes. ¡Volvé ese día!', TELEFONO_NO_COINCIDE: 'Ese no es el teléfono con que te inscribiste.', NOMBRE: 'Revisá el nombre y el apellido: solo letras, un nombre y un apellido.', APODO: 'El apodo tiene caracteres no permitidos.', POSICION: 'Elegí tu posición.', TELEFONO: 'Escribí tu número de teléfono (8 dígitos).', LIMITE: 'Demasiados intentos seguidos. Probá de nuevo en unos minutos.', YA_INSCRITO: 'Ese teléfono ya está inscrito: buscá tu nombre arriba.', DUPLICADO: 'Ya hay alguien con ese nombre: agregá tu segundo apellido o un apodo distinto.', APODO_USADO: 'Ese apodo ya lo usa otro jugador.', NO_EXISTE: 'No encontramos tu nombre. Volvé a elegirlo.', LLENO: 'La lista ya está llena.'};
 const errMsg = e => { const m = String((e && e.message) || ''); const k = Object.keys(ERR).find(x => m.includes(x)); return k ? ERR[k] : 'No se pudo completar. Revisá tu conexión e intentá de nuevo.'; };
 
 /* ---------- datos ---------- */
@@ -469,6 +481,8 @@ function filaLista(n, nombre, ok, extra){
 /* ---------- vista jugador ---------- */
 const ME_KEY = 'mejenga_yo';
 let me = null; try { me = localStorage.getItem(ME_KEY) || null; } catch(_){ me = null; }
+const hoyCR = () => new Date().toLocaleDateString('en-CA', {timeZone: 'America/Costa_Rica'});
+const abierto = () => fechaKey() === hoyCR();
 function setMe(id){ me = id; try { id ? localStorage.setItem(ME_KEY, id) : localStorage.removeItem(ME_KEY); } catch(_){} renderMe(); }
 let busy = false;
 function renderMe(){
@@ -484,9 +498,11 @@ function renderMe(){
     return;
   }
   const an = anotados(), i = an.indexOf(me), ca = cupoAsis(an.length);
-  const estado = i < 0 ? 'No estás anotado todavía.' : (i < ca.conf ? `Estás anotado: puesto ${i + 1}, confirmado.` : `Estás en lista de espera: puesto ${i + 1}.`);
+  const cerrado = i < 0 && !abierto();
+  const estado = i < 0 ? (cerrado ? 'Las anotaciones abren el ' + fechaTxt() + ' a las 12:00 a. m.' : 'No estás anotado todavía.') : (i < ca.conf ? `Estás anotado: puesto ${i + 1}, confirmado.` : `Estás en lista de espera: puesto ${i + 1}.`);
   box.innerHTML = `<p class="big" style="margin:8px 0 2px">Hola, ${esc(j.apodo || j.nombre)}</p><p class="${i < 0 ? 'hint' : 'ok'}" style="margin:0">${esc(estado)}</p>
-    <div class="bar"><button class="${i < 0 ? 'pri' : ''}" id="meAccion"${busy ? ' disabled' : ''}>${i < 0 ? 'Anotarme' : 'Ya no voy'}</button><button class="ghost" id="noSoy">No soy ${esc(j.nombre)}</button></div>`;
+    <div class="bar"><button class="${i < 0 ? 'pri' : ''}" id="meAccion"${busy || cerrado ? ' disabled' : ''}>${i < 0 ? 'Anotarme' : 'Ya no voy'}</button><button class="ghost" id="editar">Editar mis datos</button><button class="ghost" id="noSoy">No soy ${esc(j.nombre)}</button></div>`;
+  $('#editar').onclick = () => { $('#editBox').classList.remove('hide'); $('#e-apodo').value = j.apodo || ''; $('#e-pos').innerHTML = posOpts(j.pos); $('#e-tel').value = ''; $('#e-telnuevo').value = ''; $('#e-err').textContent = ''; $('#e-apodo').focus(); };
   $('#meAccion').onclick = async () => {
     busy = true; renderMe(); $('#m-err').textContent = '';
     const r = i < 0 ? await sb.rpc('anotarme', {p_jugador: me}) : await sb.rpc('no_voy', {p_jugador: me});
@@ -495,8 +511,23 @@ function renderMe(){
     else toast(i < 0 ? '¡Anotado!' : 'Listo, quedaste fuera de la lista');
     await cargarVivo();
   };
-  $('#noSoy').onclick = () => setMe(null);
+  $('#noSoy').onclick = () => { $('#editBox').classList.add('hide'); setMe(null); };
 }
+$('#e-cancel').addEventListener('click', () => $('#editBox').classList.add('hide'));
+$('#editBox').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = $('#e-err'), tel = digits($('#e-tel').value), nuevo = digits($('#e-telnuevo').value), pos = $('#e-pos').value;
+  if (tel.length < 8){ err.textContent = 'Escribí el teléfono con que te inscribiste para confirmar que sos vos.'; return; }
+  if (!pos){ err.textContent = ERR.POSICION; return; }
+  if (nuevo && nuevo.length < 8){ err.textContent = ERR.TELEFONO; return; }
+  $('#e-ok').disabled = true; err.textContent = '';
+  const r = await sb.rpc('editar_mis_datos', {p_jugador: me, p_tel: tel, p_apodo: clean($('#e-apodo').value), p_pos: pos, p_tel_nuevo: nuevo});
+  $('#e-ok').disabled = false;
+  const code = r.error ? '' : String(r.data || '');
+  if (code !== 'OK'){ err.textContent = ERR[code] || errMsg(r.error); return; }
+  $('#editBox').classList.add('hide'); toast('Datos actualizados');
+  await cargarPublico();
+});
 $('#quienQ').addEventListener('input', renderMe);
 $('#quienList').addEventListener('click', e => { const id = e.target.closest('[data-yo]')?.dataset.yo; if (id){ $('#quienQ').value = ''; setMe(id); } });
 function renderPubAsis(){
@@ -551,7 +582,7 @@ $('#inscribite').addEventListener('submit', async e => {
   $('#f-ok').disabled = false;
   if (r.error){ err.textContent = errMsg(r.error); return; }
   ['#f-nombre', '#f-apellido', '#f-ap2', '#f-apodo', '#f-tel'].forEach(s => $(s).value = ''); $('#f-pos').value = '';
-  await cargarPublico(); setMe(r.data); toast('¡Inscrito! Ya podés anotarte');
+  await cargarPublico(); setMe(r.data); toast(abierto() ? '¡Inscrito! Ya podés anotarte' : '¡Inscrito! El lunes te podés anotar');
   $('#anotCard').scrollIntoView({behavior: 'smooth', block: 'start'});
 });
 
@@ -568,7 +599,7 @@ function renderAsis(){
   const empty = m => `<li class="hint" style="border:0;background:none">${m}</li>`;
   let otros = [];
   if (modo === 'asis'){
-    $('#modoHint').textContent = 'Los jugadores se anotan solos desde el link. Aquí podés anotar a alguien a mano.';
+    $('#modoHint').textContent = 'Los jugadores se anotan solos el lunes desde el link. Aquí podés anotar a alguien a mano cualquier día.';
     const s = new Set(an);
     const rest = jug.filter(j => !s.has(j.id) && match(j)).sort(byName);
     $('#porLlegar').innerHTML = rest.length ? rest.map(pickBtn).join('') : empty(jug.length ? (q ? 'Nadie con ese nombre.' : 'Ya están todos anotados.') : 'Todavía no hay jugadores.');
@@ -905,7 +936,7 @@ function renderAjustes(){
   if (document.activeElement !== $('#enc')) $('#enc').value = est.encabezado || ENC0;
   $('#sesTxt').textContent = session ? 'Entraste como ' + session.user.email + '.' : '';
   $('#admList').innerHTML = admins.map(a => `<li style="display:flex;align-items:center;gap:10px"><span class="grow" style="flex:1">${esc(a.email)}${a.dueno ? ' <span class="tag">(súper administrador)</span>' : ''}</span>${a.dueno ? '' : `<button data-quitar="${esc(a.email)}" aria-label="Quitar">Quitar</button>`}</li>`).join('');
-  const acc = {inscripcion: 'se inscribió', anotado: 'se anotó', no_voy: 'dijo que ya no va'};
+  const acc = {inscripcion: 'se inscribió', anotado: 'se anotó', no_voy: 'dijo que ya no va', edicion: 'actualizó sus datos', edicion_rechazada: 'intentó editar con un teléfono equivocado'};
   $('#movs').innerHTML = movs.length ? movs.map(m => `<li>${esc(new Date(m.creado).toLocaleString('es-CR', {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}))} · <b>${esc(corto(J(m.jugador_id)))}</b> ${esc(acc[m.accion] || m.accion)}</li>`).join('') : '<li class="hint">Sin movimientos todavía.</li>';
 }
 [['#r-a', 'a'], ['#r-b0', 'b0'], ['#r-b1', 'b1']].forEach(([s, k]) => $(s).addEventListener('change', e => {

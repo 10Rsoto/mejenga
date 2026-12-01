@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://cajqgomdcjlvurotdrxn.supabase.co wss://cajqgomdcjlvurotdrxn.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Mejenga de los lunes</title>
+<meta name="theme-color" content="#cf9257">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+/* VOICE: libreta del entrenador, rápida y deportiva, sin relleno
+   IDEA: la pizarra del coach sobre las líneas de la cancha
+   PICTURE: la lista y los equipos son el dibujo; el encabezado lleva la llave de la cancha
+   COLOUR and TYPE: madera de duela + naranja de bola + tiza; Barlow Condensed / Barlow
+   LAYOUT: una columna, pestañas arriba, equipos como camisetas lado a lado */
+:root{color-scheme:light dark;--bg:light-dark(#f7f4ef,#14110e);--card:light-dark(#fff,#1f1a16);--ink:light-dark(#1b1713,#f3ece3);--mut:light-dark(#6b6157,#a99d90);--line:light-dark(#e3dbd0,#3a3129);--wood:light-dark(#cf9257,#4f3219);--or:#ee6a24;--or2:light-dark(#b8481a,#ff8a4c);--soft:light-dark(#fbeee5,#2b1d14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+.hero{position:relative;background:var(--wood);color:#fff;padding:28px max(5vw,16px) 22px;overflow:hidden}
+.hero svg{position:absolute;right:-40px;top:-30px;height:200px;width:auto;opacity:.55;pointer-events:none}
+.hero h1{font-size:clamp(34px,6vw,50px);position:relative}
+.hero p{margin:6px 0 0;position:relative;opacity:.92}
+.wrap{max-width:980px;margin:0 auto;padding:18px max(4vw,14px) 60px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.tabs button{flex:1 1 auto}
+button,.btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+button.on,.pri{background:var(--or);border-color:var(--or);color:#fff}
+.pri:hover{background:var(--or2)}
+button:disabled{opacity:.5;cursor:default}
+.ghost{background:transparent}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:0 0 16px}
+.card h2{font-size:28px;margin-bottom:10px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,select,textarea{font:16px Barlow,sans-serif;width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:110px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0 14px}
+.hint{color:var(--mut);font-size:14px;margin:4px 0 0}
+.err{color:var(--or2);font-weight:600;font-size:15px;margin:6px 0 0}
+.note{background:var(--soft);border-radius:10px;padding:10px 14px;margin:12px 0 0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.bar .grow{flex:1 1 180px}
+.list{list-style:none;margin:0;padding:0}
+.arr li{display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px solid var(--line)}
+.arr .num{font:700 20px "Barlow Condensed";width:30px;text-align:right;flex:none}
+.arr .who{flex:1}
+.arr li.sep{border-bottom:0;padding:12px 0 4px;font:700 18px "Barlow Condensed";color:var(--or2)}
+.st{font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;background:var(--line)}
+.st.j{background:#2f8a4a;color:#fff}.st.e{background:var(--or);color:#fff}
+.arr button{min-height:40px;min-width:40px;padding:4px 8px}
+.pick{margin-top:12px}.pick button{min-height:44px;border-radius:99px;font-weight:500}
+details.card summary{cursor:pointer;list-style:none}details.card summary::-webkit-details-marker{display:none}
+details.card summary h2::after{content:" ＋";color:var(--mut);font-size:20px}details[open].card summary h2::after{content:" −"}
+.court{font-size:13px;font-weight:600;color:var(--or2)}
+.warn{font-size:13px;color:var(--or2);font-weight:600;margin-top:4px}
+.wait{border-style:dashed}
+.pl input[type=tel]{min-height:40px}
+.ev{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,180px);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.ev input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(--or)}
+.ev .txt{font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.ev .txt b{color:var(--ink);font-size:15px}
+.ev select{min-height:40px;font-size:15px}
+a.btn[aria-disabled=true]{opacity:.5}
+@media(max-width:600px){.ev{grid-template-columns:auto minmax(0,1fr)}.ev select{grid-column:2}}
+.tag{font-size:13px;color:var(--mut);white-space:nowrap}
+.cat{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;font:700 13px Barlow;flex:none;background:var(--line)}
+.cA{background:#ee6a24;color:#fff}.cB{background:#e9b949;color:#2a1d00}.cC{background:#8fa7b8;color:#10202c}
+.count{font:700 22px "Barlow Condensed";white-space:nowrap}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-top:16px}
+.team{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.team header{padding:12px 14px;border-top:10px solid var(--tc)}
+.team h3{font-size:28px}
+.team .mix{font-size:14px;color:var(--mut)}
+.team ol{margin:0;padding:0 14px 12px;list-style:none}
+.team li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.team li b{flex:1;font-weight:600}
+.t0{--tc:#e9e4dc}.t1{--tc:#2a2522}.t2{--tc:#d23b2f}.t3{--tc:#2a5bd7}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) 120px 130px auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.pl .nm b{display:block}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:40px;padding:6px 10px}
+.seg button.on.A{background:#ee6a24}.seg button.on.B{background:#e9b949;color:#2a1d00}.seg button.on.C{background:#8fa7b8;color:#10202c}
+.del{min-width:44px;padding:6px}
+.del.armed{background:var(--or2);color:#fff;border-color:var(--or2)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;background:rgba(0,0,0,.22);font-size:14px;margin-top:8px;position:relative}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast.show{opacity:1}
+.hide{display:none!important}
+ol.steps{padding-left:22px;margin:6px 0}ol.steps li{margin:6px 0}
+.names{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.names li{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:15px}
+@media(max-width:600px){.pl{grid-template-columns:minmax(0,1fr) auto;}.pl select,.pl input[type=tel]{grid-column:1/2}.pl .seg{grid-column:1/2;justify-self:start}.pl .del{grid-row:1;grid-column:2}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+
+.me{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.big{font:700 26px/1.1 "Barlow Condensed",sans-serif}
+.ok{color:#2f8a4a;font-weight:600}
+.foot{text-align:center;margin:28px 0 0}
+.foot button{background:none;border:0;color:var(--mut);text-decoration:underline;min-height:44px}
+.log li{font-size:14px;padding:4px 0;border-bottom:1px solid var(--line)}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header class="hero">
+  <svg viewBox="0 0 320 220" aria-hidden="true" fill="none" stroke="#fff" stroke-width="3">
+    <rect x="110" y="-10" width="100" height="140"/><circle cx="160" cy="130" r="50"/>
+    <path d="M30 -10 V60 A130 130 0 0 0 290 60 V-10"/><line x1="140" y1="14" x2="180" y2="14"/>
+    <circle cx="160" cy="26" r="10"/><circle cx="262" cy="176" r="26" fill="#ee6a24" stroke="#1b1713" stroke-width="2.5"/>
+    <path d="M236 176h52M262 150v52M243 157q19 19 0 38M281 157q-19 19 0 38" stroke="#1b1713" stroke-width="2"/>
+  </svg>
+  <h1>Mejenga de los lunes</h1>
+  <p id="sub">Basket · Gimnasio del Balneario</p>
+  <span class="pill" id="estado">Cargando…</span>
+</header>
+
+<div class="wrap">
+  <!-- ================= JUGADORES (público) ================= -->
+  <section id="jugador">
+    <div class="bar hide" id="volver" style="margin:0 0 12px"><button id="volverBtn">Volver al panel</button><span class="hint">Así ven el link los jugadores.</span></div>
+
+    <div class="card" id="anotCard">
+      <h2 id="anotT">Lunes</h2>
+      <div id="meBox"></div>
+      <div id="quienBox" class="hide">
+        <p style="margin:6px 0 0">¿Quién sos? Buscá tu nombre:</p>
+        <input id="quienQ" placeholder="Escribí tu nombre o apodo…" aria-label="Buscar tu nombre" autocomplete="off" style="margin-top:10px">
+        <ul class="names pick" id="quienList"></ul>
+        <p class="hint">¿No aparecés? <a href="#inscribite">Inscribite aquí abajo</a>.</p>
+      </div>
+      <p class="err" id="m-err"></p>
+    </div>
+
+    <div class="card" id="pubAsis">
+      <h2 id="pubAsisT">Anotados</h2>
+      <ol class="list arr" id="pubAsisList"></ol>
+    </div>
+
+    <div id="pubEq" class="hide">
+      <h2 style="font-size:30px" id="pubT">Equipos</h2>
+      <div class="teams" id="pubList" style="margin-bottom:18px"></div>
+    </div>
+
+    <form class="card" id="inscribite" novalidate>
+      <h2>¿Primera vez? Inscribite</h2>
+      <p class="hint">Un nombre y un apellido. Si alguien ya se llama igual, te vamos a pedir el segundo apellido o un apodo.</p>
+      <div class="row">
+        <div><label for="f-nombre">Nombre</label><input id="f-nombre" autocomplete="given-name" placeholder="Ej. Pablo" maxlength="30"></div>
+        <div><label for="f-apellido">Apellido</label><input id="f-apellido" autocomplete="family-name" placeholder="Ej. Rojas" maxlength="30"></div>
+      </div>
+      <div class="note hide" id="dupNote"></div>
+      <div class="row">
+        <div id="ap2w" class="hide"><label for="f-ap2">Segundo apellido</label><input id="f-ap2" autocomplete="off" maxlength="30"></div>
+        <div><label for="f-apodo">Apodo <span class="tag">(opcional)</span></label><input id="f-apodo" autocomplete="nickname" placeholder="Como te dicen en la cancha" maxlength="30"></div>
+        <div><label for="f-tel">Teléfono</label><input id="f-tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="8888 8888" maxlength="20"><p class="hint">Solo lo ve quien organiza.</p></div>
+        <div><label for="f-pos">Posición</label><select id="f-pos"></select><p class="hint">Alero: jugás afuera, manejás y tirás. Poste: jugás adentro, rebote y bloqueo.</p></div>
+      </div>
+      <p class="err" id="f-err"></p>
+      <div class="bar"><button class="pri" type="submit" id="f-ok">Inscribirme</button></div>
+    </form>
+
+    <p class="foot"><button id="adminBtn" type="button">Administrar</button></p>
+  </section>
+
+  <!-- ================= LOGIN ================= -->
+  <section id="login" class="hide">
+    <form class="card" id="loginForm" novalidate>
+      <h2>Entrar como administrador</h2>
+      <p class="hint">Te mandamos un enlace al correo; no hay contraseña.</p>
+      <label for="l-email">Correo</label>
+      <input id="l-email" type="email" autocomplete="email" inputmode="email">
+      <p class="err" id="l-err"></p>
+      <div class="bar"><button class="pri" type="submit" id="l-ok">Enviarme el enlace</button><button type="button" id="l-volver" class="ghost">Volver</button></div>
+    </form>
+  </section>
+
+  <!-- ================= ADMIN ================= -->
+  <section id="admin" class="hide">
+    <nav class="tabs" role="tablist">
+      <button data-tab="lunes" class="on">Lunes</button>
+      <button data-tab="jugadores">Jugadores</button>
+      <button data-tab="ajustes">Ajustes</button>
+    </nav>
+
+    <div id="tab-lunes">
+      <div class="card">
+        <h2 id="fechaH">Lunes</h2>
+        <p class="count" id="cuenta"></p>
+        <p class="hint" id="cupoTxt"></p>
+        <div class="bar"><button id="armar" class="pri">Armar equipos</button><span class="grow"></span><button id="limpiar" class="ghost">Reiniciar llegadas</button></div>
+      </div>
+      <div class="card">
+        <div class="seg modo" role="tablist" style="display:flex;margin-bottom:12px"><button data-modo="asis" class="on" style="flex:1">1 · Asistencia</button><button data-modo="lleg" style="flex:1">2 · Llegada</button></div>
+        <p class="hint" id="modoHint"></p>
+        <input id="buscar" placeholder="Buscar jugador…" aria-label="Buscar jugador" style="margin-top:10px">
+        <ul class="names pick" id="porLlegar"></ul>
+        <p class="hint hide" id="otrosT" style="margin-top:14px">No anotados:</p>
+        <ul class="names pick" id="otros"></ul>
+      </div>
+      <div class="card" id="chatCard">
+        <h2>Desde el grupo de WhatsApp</h2>
+        <p class="hint">Si alguien se anotó en la lista del grupo, copiá los mensajes y pegalos aquí: junto todas las copias de la lista respetando el número de cada uno, y reconozco los “+1”, “yo voy”, “estoy fuera” y “me quito”.</p>
+        <textarea id="chat" placeholder="Pegá aquí los mensajes del grupo…" aria-label="Mensajes del grupo"></textarea>
+        <div class="bar"><button id="chatOk" class="pri">Revisar mensajes</button></div>
+        <div id="chatRes"></div>
+      </div>
+      <div class="card">
+        <h2 id="listaT">Anotados</h2>
+        <ol class="list arr" id="asis"></ol>
+        <div class="bar" id="mandarBar"><a class="btn pri" id="mandar" target="_blank" rel="noopener noreferrer">Mandar la lista al grupo</a><button id="mandarCopia">Copiar lista</button></div>
+        <p class="hint" id="mandarHint">Se abre WhatsApp con la lista en el formato del grupo: elegí el grupo y enviala.</p>
+      </div>
+      <div id="resultado" class="hide">
+        <div class="bar" style="margin-top:0">
+          <h2 class="grow" style="font-size:30px">Equipos</h2>
+          <button id="rearmar">Rearmar</button>
+          <button id="copiar">Copiar para WhatsApp</button>
+          <button id="publicar" class="pri">Mostrar en el link</button>
+        </div>
+        <div class="teams" id="equipos"></div>
+        <p class="hint">El nivel es la suma de categorías (A=3, B=2, C=1). Solo los administradores lo ven.</p>
+      </div>
+    </div>
+
+    <div id="tab-jugadores" class="hide">
+      <div class="card">
+        <h2>Jugadores <span id="njug" class="tag"></span></h2>
+        <p class="hint">Categoría y teléfono solo los ven los administradores. A = de los más fuertes, B = medio, C = recreativo.</p>
+        <input id="pbuscar" placeholder="Buscar jugador…" aria-label="Buscar jugador" style="margin-top:10px">
+        <div id="plist"></div>
+      </div>
+      <div class="card">
+        <h2>Agregar a mano</h2>
+        <div class="row">
+          <div><label for="a-nombre">Nombre</label><input id="a-nombre" autocomplete="off" maxlength="30"></div>
+          <div><label for="a-apellido">Apellido</label><input id="a-apellido" autocomplete="off" maxlength="30"></div>
+          <div><label for="a-apellido2">Segundo apellido</label><input id="a-apellido2" autocomplete="off" placeholder="Solo si se repite" maxlength="30"></div>
+          <div><label for="a-apodo">Apodo</label><input id="a-apodo" autocomplete="off" maxlength="30"></div>
+          <div><label for="a-tel">Teléfono</label><input id="a-tel" type="tel" inputmode="tel" autocomplete="off" placeholder="8888 8888"></div>
+          <div><label for="a-pos">Posición</label><select id="a-pos"></select></div>
+          <div><label for="a-cat">Categoría</label><select id="a-cat"><option>A</option><option selected>B</option><option>C</option></select></div>
+        </div>
+        <p class="err" id="a-err"></p>
+        <div class="bar"><button id="a-ok" class="pri">Agregar jugador</button></div>
+      </div>
+    </div>
+
+    <div id="tab-ajustes" class="hide">
+      <div class="card">
+        <h2>Reglas de categoría</h2>
+        <div class="row">
+          <div><label for="r-a">Máximo de A por equipo</label><input id="r-a" type="number" min="1" max="4" inputmode="numeric"></div>
+          <div><label for="r-b0">Máximo de B si el equipo no tiene A</label><input id="r-b0" type="number" min="0" max="4" inputmode="numeric"></div>
+          <div><label for="r-b1">Máximo de B si el equipo tiene A</label><input id="r-b1" type="number" min="0" max="4" inputmode="numeric"></div>
+        </div>
+        <p class="hint">Si con los que llegaron no se puede cumplir una regla, la app arma lo más parejo posible y te marca el equipo.</p>
+      </div>
+      <div class="card">
+        <h2>Mensaje al grupo</h2>
+        <label for="enc">Encabezado de la lista</label>
+        <textarea id="enc" style="min-height:70px"></textarea>
+        <p class="hint">{fecha} se cambia solo por la fecha del lunes.</p>
+      </div>
+      <div class="card">
+        <h2>Movimientos recientes</h2>
+        <p class="hint">Inscripciones, anotaciones y bajas hechas desde el link, por si algo no cuadra.</p>
+        <ul class="list log" id="movs"></ul>
+      </div>
+      <div class="card">
+        <h2>Sesión</h2>
+        <p class="hint" id="sesTxt"></p>
+        <div class="bar"><button id="verJug">Ver como jugador</button><button id="salir" class="ghost">Salir</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+<div id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js" integrity="sha384-2DeuFKyqIlpZfFmj+jl/+IbM3DwDM4vGKsvK0fI32E0ZDt24W33hB6pka4RAdbz2" crossorigin="anonymous"></script>
+<script>
+{
+/* ---------- configuración (clave pública: segura en el navegador porque la base tiene RLS) ---------- */
+const SUPA_URL = 'https://cajqgomdcjlvurotdrxn.supabase.co';
+const SUPA_KEY = 'sb_publishable_hKIPHEgOGYvsOrla-lQQ9g_O3szuDmk';
+const POS = [['alero','Alero','F'],['poste','Poste','C']];
+const PTS = {A:3,B:2,C:1};
+const ENC0 = 'Buen día compas ¿Cómo estamos con la 🏀 del {fecha} a las 8 pm en Gimnasio del Balneario??';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const clean = s => String(s || '').replace(/[|\[\]<>{}\n\r]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
+const cap = s => clean(s).replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+const digits = s => String(s || '').replace(/\D/g, '');
+const tel8 = s => digits(s).slice(-8);
+const posName = p => (POS.find(x => x[0] === p) || [0, 'Sin posición'])[1];
+const posGrp = p => (POS.find(x => x[0] === p) || [0, 0, 'U'])[2];
+const full = j => [j.nombre, j.apellido, j.apellido2].filter(Boolean).join(' ');
+const corto = j => j ? (j.apodo || [j.nombre, j.apellido].filter(Boolean).join(' ')) : '—';
+const idKey = j => norm(String(j.nombre || '').split(' ')[0]) + ' ' + norm(j.apellido);
+const posOpts = sel => '<option value="">Elegí…</option>' + POS.map(p => `<option value="${p[0]}"${p[0] === sel ? ' selected' : ''}>${p[1]}</option>`).join('');
+const byName = (a, b) => full(a).localeCompare(full(b), 'es');
+
+const sb = window.supabase ? window.supabase.createClient(SUPA_URL, SUPA_KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit'}}) : null;
+
+/* ---------- estado ---------- */
+let jug = [], anot = [], pubEq = null, fechaISO = null;
+let admin = false, dueno = false, preview = false, session = null;
+let fichas = {};                 // id -> {cat, tel}
+let est = {reglas: {a: 1, b0: 2, b1: 2}, encabezado: '', alias: {}, tel: {}};
+let lleg = {fecha: '', present: [], last: null};
+let cfg = {sep: []};
+let teams = null, modo = 'asis';
+
+const toastEl = $('#toast'); let toastT;
+function toast(m){ toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2600); }
+function setEstado(m){ $('#estado').textContent = m; }
+function lunes(){ if (fechaISO){ const [y, m, d] = fechaISO.split('-').map(Number); return new Date(y, m - 1, d); } const d = new Date(); d.setDate(d.getDate() + (8 - d.getDay()) % 7); d.setHours(0,0,0,0); return d; }
+const fechaTxt = () => lunes().toLocaleDateString('es-CR', {weekday:'long', day:'numeric', month:'long'}).replace(',', '');
+const fechaKey = () => { const d = lunes(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const vivo = id => jug.some(j => j.id === id);
+const J = id => jug.find(j => j.id === id);
+const catOf = id => (fichas[id] && fichas[id].cat) || 'B';
+const R = () => ({a: 1, b0: 2, b1: 2, ...(est.reglas || {})});
+
+async function copy(t){
+  try { await navigator.clipboard.writeText(t); toast('Copiado'); }
+  catch(e){ const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast('Copiado'); } catch(_){ toast('No se pudo copiar'); } a.remove(); }
+}
+const ERR = {NOMBRE: 'Revisá el nombre y el apellido: solo letras, un nombre y un apellido.', APODO: 'El apodo tiene caracteres no permitidos.', POSICION: 'Elegí tu posición.', TELEFONO: 'Escribí tu número de teléfono (8 dígitos).', LIMITE: 'Demasiados intentos seguidos. Probá de nuevo en unos minutos.', YA_INSCRITO: 'Ese teléfono ya está inscrito: buscá tu nombre arriba.', DUPLICADO: 'Ya hay alguien con ese nombre: agregá tu segundo apellido o un apodo distinto.', APODO_USADO: 'Ese apodo ya lo usa otro jugador.', NO_EXISTE: 'No encontramos tu nombre. Volvé a elegirlo.', LLENO: 'La lista ya está llena.'};
+const errMsg = e => { const m = String((e && e.message) || ''); const k = Object.keys(ERR).find(x => m.includes(x)); return k ? ERR[k] : 'No se pudo completar. Revisá tu conexión e intentá de nuevo.'; };
+
+/* ---------- datos ---------- */
+async function cargarPublico(){
+  if (!sb) return;
+  const [f, j] = await Promise.all([sb.rpc('proximo_lunes'), sb.from('jugadores').select('id,nombre,apellido,apellido2,apodo,pos').order('nombre')]);
+  if (!f.error && f.data) fechaISO = String(f.data).slice(0, 10);
+  if (!j.error) jug = j.data || [];
+  await cargarVivo();
+}
+async function cargarVivo(){
+  if (!sb) return;
+  const [a, p] = await Promise.all([
+    sb.from('anotaciones').select('jugador_id,orden').eq('fecha', fechaKey()).order('orden'),
+    sb.from('publicado').select('valor').eq('clave', 'equipos').maybeSingle()
+  ]);
+  if (!a.error) anot = (a.data || []).map(x => x.jugador_id);
+  if (!p.error) pubEq = p.data ? p.data.valor : null;
+  setEstado(anot.length + ' anotados para el ' + fechaTxt());
+  render();
+}
+async function cargarAdmin(){
+  const [f, a, d, m] = await Promise.all([
+    sb.from('fichas').select('jugador_id,cat,tel'),
+    sb.from('ajustes').select('clave,valor'),
+    dueno ? sb.from('ajustes_dueno').select('valor').eq('clave', 'sep').maybeSingle() : Promise.resolve({data: null}),
+    sb.from('movimientos').select('jugador_id,accion,creado').order('creado', {ascending: false}).limit(40)
+  ]);
+  fichas = {}; (f.data || []).forEach(x => fichas[x.jugador_id] = {cat: x.cat, tel: x.tel});
+  est.tel = {}; Object.entries(fichas).forEach(([k, v]) => { if (v.tel) est.tel[k] = v.tel; });
+  (a.data || []).forEach(x => {
+    if (x.clave === 'config'){ est.reglas = x.valor.reglas || est.reglas; est.encabezado = x.valor.encabezado || ''; est.alias = x.valor.alias || {}; }
+    if (x.clave === 'llegadas') lleg = {fecha: x.valor.fecha || '', present: x.valor.present || [], last: x.valor.last || null};
+  });
+  if (lleg.fecha !== fechaKey()) lleg = {fecha: fechaKey(), present: [], last: null};
+  cfg = {sep: d.data && d.data.valor && Array.isArray(d.data.valor.sep) ? d.data.valor.sep : []};
+  movs = m.data || [];
+  render();
+}
+let movs = [];
+let saveT = {};
+function guardarAjuste(clave, valor){
+  clearTimeout(saveT[clave]);
+  saveT[clave] = setTimeout(async () => {
+    const r = await sb.from('ajustes').upsert({clave, valor: JSON.parse(JSON.stringify(valor))});
+    if (r.error) toast('No se pudo guardar');
+  }, 500);
+}
+const guardarConfig = () => guardarAjuste('config', {reglas: est.reglas, encabezado: est.encabezado, alias: est.alias});
+const guardarLleg = () => guardarAjuste('llegadas', lleg);
+
+/* ---------- vistas ---------- */
+function vista(){
+  const adm = admin && !preview;
+  $('#admin').classList.toggle('hide', !adm);
+  $('#jugador').classList.toggle('hide', adm || loginOpen);
+  $('#login').classList.toggle('hide', !loginOpen || adm);
+  $('#volver').classList.toggle('hide', !(admin && preview));
+  $('#sub').textContent = adm ? 'Panel · lunes ' + fechaTxt().replace(/^lunes\s*/i, '') : 'Basket · Gimnasio del Balneario';
+  render();
+}
+let loginOpen = false;
+function render(){
+  if (admin && !preview){ renderAsis(); renderPlist(); renderTeams(); renderAjustes(); }
+  else { renderMe(); renderPubAsis(); renderPubEq(); checkDup(); }
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  ['lunes', 'jugadores', 'ajustes'].forEach(t => $('#tab-' + t).classList.toggle('hide', t !== b.dataset.tab));
+}));
+
+/* ---------- cupos ---------- */
+function cupoAsis(n){ const conf = n >= 16 ? Math.min(n, 28) : Math.min(n, 12); return {conf, espera: n - conf}; }
+function cupo(n){ const t = Math.min(7, Math.floor(n / 4)); return {t: t >= 2 ? t : 0, juegan: t >= 2 ? t * 4 : 0, n}; }
+function esperaTxt(n){ return n < 16 ? 'Lista de espera · si se completan 16 se abre la otra media cancha y juegan todos' : 'Lista de espera · entran si alguien se quita'; }
+const anotados = () => anot.filter(vivo);
+const arrived = () => lleg.present.filter(vivo);
+function prioridad(){
+  const an = anotados(), conf = new Set(an.slice(0, cupoAsis(an.length).conf)), ids = arrived();
+  if (!an.length) return ids;
+  return ids.filter(id => conf.has(id)).concat(ids.filter(id => !conf.has(id)));
+}
+function cupoTexto(n){
+  const c = cupo(n);
+  if (n < 8) return 'Faltan ' + (8 - n) + ' para armar dos equipos de 4.';
+  const afuera = c.t - (c.t >= 4 ? 4 : 2), espera = n - c.juegan;
+  let t = c.t + ' equipos de 4 en ' + (c.t >= 4 ? 'dos medias canchas' : 'una media cancha') + (afuera ? ', ' + afuera + ' equipo' + (afuera > 1 ? 's' : '') + ' afuera' : '');
+  if (espera) t += ' · ' + espera + ' esperan';
+  return t + '.';
+}
+function asisTexto(n){
+  const a = cupoAsis(n);
+  if (!n) return 'Nadie anotado todavía.';
+  let t = a.conf + ' confirmado' + (a.conf === 1 ? '' : 's');
+  if (a.espera) t += ' · ' + a.espera + ' en lista de espera';
+  if (n >= 12 && n < 16) t += '. Con el 16 se abre la segunda media cancha.';
+  else if (n < 12) t += ' · quedan ' + (12 - n) + ' cupos.';
+  else if (n < 28) t += ' · quedan ' + (28 - n) + ' cupos.';
+  else t += ' · cupo lleno.';
+  return t;
+}
+function filaLista(n, nombre, ok, extra){
+  return `<li><span class="num">${n}</span><span class="who">${esc(nombre)}${extra || ''}</span><span class="st ${ok ? 'j' : 'e'}">${ok ? 'Confirmado' : 'Espera'}</span></li>`;
+}
+
+/* ---------- vista jugador ---------- */
+const ME_KEY = 'mejenga_yo';
+let me = null; try { me = localStorage.getItem(ME_KEY) || null; } catch(_){ me = null; }
+function setMe(id){ me = id; try { id ? localStorage.setItem(ME_KEY, id) : localStorage.removeItem(ME_KEY); } catch(_){} renderMe(); }
+let busy = false;
+function renderMe(){
+  $('#anotT').textContent = 'Lunes ' + fechaTxt().replace(/^lunes\s*/i, '');
+  const j = me && J(me);
+  $('#quienBox').classList.toggle('hide', !!j || !jug.length);
+  const box = $('#meBox');
+  if (!j){
+    box.innerHTML = jug.length ? '' : '<p class="hint">Cargando jugadores…</p>';
+    const q = norm($('#quienQ').value);
+    const list = q ? jug.filter(x => norm(full(x) + ' ' + (x.apodo || '')).includes(q)).sort(byName).slice(0, 30) : [];
+    $('#quienList').innerHTML = q ? (list.length ? list.map(x => `<li style="padding:0;border:0;background:none"><button data-yo="${esc(x.id)}">${esc(full(x))}${x.apodo ? ' “' + esc(x.apodo) + '”' : ''}</button></li>`).join('') : '<li class="hint" style="border:0;background:none">Nadie con ese nombre. Inscribite abajo.</li>') : '';
+    return;
+  }
+  const an = anotados(), i = an.indexOf(me), ca = cupoAsis(an.length);
+  const estado = i < 0 ? 'No estás anotado todavía.' : (i < ca.conf ? `Estás anotado: puesto ${i + 1}, confirmado.` : `Estás en lista de espera: puesto ${i + 1}.`);
+  box.innerHTML = `<p class="big" style="margin:8px 0 2px">Hola, ${esc(j.apodo || j.nombre)}</p><p class="${i < 0 ? 'hint' : 'ok'}" style="margin:0">${esc(estado)}</p>
+    <div class="bar"><button class="${i < 0 ? 'pri' : ''}" id="meAccion"${busy ? ' disabled' : ''}>${i < 0 ? 'Anotarme' : 'Ya no voy'}</button><button class="ghost" id="noSoy">No soy ${esc(j.nombre)}</button></div>`;
+  $('#meAccion').onclick = async () => {
+    busy = true; renderMe(); $('#m-err').textContent = '';
+    const r = i < 0 ? await sb.rpc('anotarme', {p_jugador: me}) : await sb.rpc('no_voy', {p_jugador: me});
+    busy = false;
+    if (r.error){ $('#m-err').textContent = errMsg(r.error); if (String(r.error.message).includes('NO_EXISTE')) setMe(null); }
+    else toast(i < 0 ? '¡Anotado!' : 'Listo, quedaste fuera de la lista');
+    await cargarVivo();
+  };
+  $('#noSoy').onclick = () => setMe(null);
+}
+$('#quienQ').addEventListener('input', renderMe);
+$('#quienList').addEventListener('click', e => { const id = e.target.closest('[data-yo]')?.dataset.yo; if (id){ $('#quienQ').value = ''; setMe(id); } });
+function renderPubAsis(){
+  const an = anotados(), ca = cupoAsis(an.length);
+  $('#pubAsisT').textContent = 'Anotados · ' + ca.conf + (ca.espera ? ' + ' + ca.espera + ' en espera' : '');
+  let h = '';
+  an.forEach((id, i) => {
+    if (i === ca.conf) h += `<li class="sep">${esc(esperaTxt(an.length))}</li>`;
+    h += filaLista(i + 1, corto(J(id)), i < ca.conf, id === me ? ' <span class="tag">(vos)</span>' : '');
+  });
+  $('#pubAsisList').innerHTML = h || '<li class="hint" style="border:0">Nadie anotado todavía. ¡Sé el primero!</li>';
+}
+const courtOf = (i, k) => i < 2 ? 'Media cancha 1' : (k >= 4 && i < 4 ? 'Media cancha 2' : 'Afuera · entra después');
+function renderPubEq(){
+  const box = $('#pubEq'), v = pubEq;
+  if (!v || v.key !== fechaKey() || !Array.isArray(v.equipos)){ box.classList.add('hide'); return; }
+  box.classList.remove('hide');
+  $('#pubT').textContent = 'Equipos · ' + fechaTxt();
+  $('#pubList').innerHTML = v.equipos.slice(0, 7).map((t, i) => `<article class="team t${i % 4}${String(t.c || '').startsWith('Afuera') ? ' wait' : ''}"><header><div class="court">${esc(t.c || '')}</div><h3>${esc(t.n)}</h3></header><ol>${(t.j || []).map(x => `<li><b>${esc(x.n)}</b><span class="tag">${esc(x.p)}</span></li>`).join('')}</ol></article>`).join('')
+    + (Array.isArray(v.espera) && v.espera.length ? `<article class="team wait"><header><div class="court">Lista de espera</div><h3>Esperan</h3></header><ol>${v.espera.map((n, i) => `<li><b>${i + 1}. ${esc(n)}</b></li>`).join('')}</ol></article>` : '');
+}
+
+/* inscripción */
+$('#f-pos').innerHTML = posOpts(''); $('#a-pos').innerHTML = posOpts('');
+function formData(){ return {nombre: cap($('#f-nombre').value), apellido: cap($('#f-apellido').value), apellido2: cap($('#f-ap2').value), apodo: clean($('#f-apodo').value), pos: $('#f-pos').value, tel: digits($('#f-tel').value).slice(-15)}; }
+function dups(d){ return d.nombre && d.apellido ? jug.filter(j => idKey(j) === idKey(d)) : []; }
+function checkDup(){
+  const d = formData(), same = dups(d);
+  $('#ap2w').classList.toggle('hide', !same.length);
+  const n = $('#dupNote');
+  if (same.length){ n.classList.remove('hide'); n.textContent = 'Ya hay un ' + d.nombre + ' ' + d.apellido + ' inscrito. Agregá tu segundo apellido o un apodo para diferenciarte.'; }
+  else n.classList.add('hide');
+}
+['#f-nombre', '#f-apellido'].forEach(s => $(s).addEventListener('input', checkDup));
+$('#inscribite').addEventListener('submit', async e => {
+  e.preventDefault();
+  const d = formData(), err = $('#f-err');
+  const rawN = $('#f-nombre').value.trim(), rawA = $('#f-apellido').value.trim();
+  if (!d.nombre || !d.apellido){ err.textContent = 'Escribí tu nombre y tu apellido.'; return; }
+  if (/\s/.test(rawN)){ err.textContent = 'Solo un nombre, por ejemplo “Pablo”.'; return; }
+  if (/\s/.test(rawA)){ err.textContent = 'Solo el primer apellido aquí.'; return; }
+  if (d.tel.length < 8){ err.textContent = ERR.TELEFONO; return; }
+  if (!d.pos){ err.textContent = ERR.POSICION; return; }
+  const same = dups(d);
+  if (same.length){
+    const okAp2 = d.apellido2 && !same.some(j => norm(j.apellido2) === norm(d.apellido2));
+    const okApodo = d.apodo && !jug.some(j => norm(j.apodo) === norm(d.apodo));
+    if (!okAp2 && !okApodo){ err.textContent = ERR.DUPLICADO; return; }
+  } else d.apellido2 = '';
+  err.textContent = ''; $('#f-ok').disabled = true;
+  const r = await sb.rpc('inscribirme', {p_nombre: d.nombre, p_apellido: d.apellido, p_apellido2: d.apellido2, p_apodo: d.apodo, p_pos: d.pos, p_tel: d.tel});
+  $('#f-ok').disabled = false;
+  if (r.error){ err.textContent = errMsg(r.error); return; }
+  ['#f-nombre', '#f-apellido', '#f-ap2', '#f-apodo', '#f-tel'].forEach(s => $(s).value = ''); $('#f-pos').value = '';
+  await cargarPublico(); setMe(r.data); toast('¡Inscrito! Ya podés anotarte');
+  $('#anotCard').scrollIntoView({behavior: 'smooth', block: 'start'});
+});
+
+/* ---------- admin: asistencia y llegada ---------- */
+const pickBtn = j => `<li style="padding:0;border:0;background:none"><button data-add="${esc(j.id)}">${esc(corto(j))}</button></li>`;
+function renderAsis(){
+  $('#fechaH').textContent = 'Lunes ' + fechaTxt().replace(/^lunes\s*/i, '');
+  const an = anotados(), ids = arrived(), ca = cupoAsis(an.length), c = cupo(ids.length);
+  $('#cuenta').textContent = an.length + ' anotados · ' + ids.length + (ids.length === 1 ? ' llegó' : ' llegaron');
+  $('#cupoTxt').textContent = 'Asistencia: ' + asisTexto(an.length) + ' Cancha: ' + cupoTexto(ids.length);
+  $('#armar').disabled = ids.length < 8;
+  document.querySelectorAll('.modo button').forEach(b => b.classList.toggle('on', b.dataset.modo === modo));
+  const q = norm($('#buscar').value), match = j => !q || norm(full(j) + ' ' + (j.apodo || '')).includes(q);
+  const empty = m => `<li class="hint" style="border:0;background:none">${m}</li>`;
+  let otros = [];
+  if (modo === 'asis'){
+    $('#modoHint').textContent = 'Los jugadores se anotan solos desde el link. Aquí podés anotar a alguien a mano.';
+    const s = new Set(an);
+    const rest = jug.filter(j => !s.has(j.id) && match(j)).sort(byName);
+    $('#porLlegar').innerHTML = rest.length ? rest.map(pickBtn).join('') : empty(jug.length ? (q ? 'Nadie con ese nombre.' : 'Ya están todos anotados.') : 'Todavía no hay jugadores.');
+  } else {
+    $('#modoHint').textContent = 'En la cancha: tocá a cada jugador conforme va llegando.';
+    const s = new Set(ids);
+    const anP = an.filter(id => !s.has(id)).map(J).filter(match);
+    otros = jug.filter(j => !s.has(j.id) && !an.includes(j.id) && match(j)).sort(byName);
+    $('#porLlegar').innerHTML = anP.length ? anP.map(pickBtn).join('') : empty(an.length ? 'Ya llegaron todos los anotados.' : 'No hay anotados: tocá abajo a los que van llegando.');
+  }
+  $('#otrosT').classList.toggle('hide', !otros.length);
+  $('#otros').innerHTML = otros.map(pickBtn).join('');
+  let html = '';
+  const btns = (i) => `<button data-up="1" aria-label="Subir"${i ? '' : ' disabled'}>↑</button><button data-quita="1" aria-label="Quitar">✕</button>`;
+  if (modo === 'asis'){
+    $('#listaT').textContent = 'Anotados';
+    an.forEach((id, i) => {
+      const j = J(id), ok = i < ca.conf;
+      if (i === ca.conf) html += '<li class="sep">' + esc(esperaTxt(an.length)) + '</li>';
+      html += `<li data-id="${esc(id)}"><span class="num">${i + 1}</span><span class="cat c${catOf(id)}">${catOf(id)}</span><span class="who">${esc(corto(j))} <span class="tag">${esc(posName(j.pos))}</span></span><span class="st ${ok ? 'j' : 'e'}">${ok ? 'Confirmado' : 'Espera'}</span>${btns(i)}</li>`;
+    });
+    $('#asis').innerHTML = html || '<li class="hint" style="border:0">Nadie anotado todavía.</li>';
+  } else {
+    $('#listaT').textContent = 'Orden de llegada';
+    const pri = prioridad(), juega = new Set(pri.slice(0, c.juegan)), conf = new Set(an.slice(0, ca.conf));
+    ids.forEach((id, i) => {
+      const j = J(id), ok = juega.has(id);
+      const nota = an.length && !conf.has(id) ? (an.includes(id) ? ' · en espera de asistencia' : ' · no anotado') : '';
+      html += `<li data-id="${esc(id)}"><span class="num">${i + 1}</span><span class="cat c${catOf(id)}">${catOf(id)}</span><span class="who">${esc(corto(j))} <span class="tag">${esc(posName(j.pos) + nota)}</span></span><span class="st ${ok ? 'j' : (c.juegan ? 'e' : '')}">${ok ? 'Juega' : (c.juegan ? 'Espera' : '—')}</span>${btns(i)}</li>`;
+    });
+    $('#asis').innerHTML = html || '<li class="hint" style="border:0">Nadie ha llegado todavía.</li>';
+  }
+  ['#chatCard', '#mandarBar', '#mandarHint'].forEach(x => $(x).classList.toggle('hide', modo !== 'asis'));
+  $('#mandar').href = 'https://wa.me/?text=' + encodeURIComponent(ordenTexto());
+}
+document.querySelectorAll('.modo button').forEach(b => b.addEventListener('click', () => { modo = b.dataset.modo; $('#buscar').value = ''; renderAsis(); }));
+$('#buscar').addEventListener('input', renderAsis);
+async function anotarAdmin(ids){
+  let base = Date.now() / 1000;
+  for (const [k, id] of ids.entries()){
+    const r = await sb.from('anotaciones').insert({fecha: fechaKey(), jugador_id: id, orden: base + k * 0.001});
+    if (r.error && r.error.code !== '23505'){ toast('No se pudo anotar'); break; }
+  }
+}
+['#porLlegar', '#otros'].forEach(s => $(s).addEventListener('click', async e => {
+  const id = e.target.closest('[data-add]')?.dataset.add; if (!id) return;
+  $('#buscar').value = '';
+  if (modo === 'asis'){ await anotarAdmin([id]); await cargarVivo(); }
+  else { lleg.present = arrived().concat(id); guardarLleg(); renderAsis(); }
+}));
+$('#asis').addEventListener('click', async e => {
+  const li = e.target.closest('li[data-id]'); if (!li) return;
+  const id = li.dataset.id;
+  if (modo === 'asis'){
+    const an = anotados(), i = an.indexOf(id);
+    if (e.target.dataset.quita){ const r = await sb.from('anotaciones').delete().eq('fecha', fechaKey()).eq('jugador_id', id); if (r.error) toast('No se pudo quitar'); }
+    else if (e.target.dataset.up && i > 0){
+      const r = await sb.from('anotaciones').select('jugador_id,orden').eq('fecha', fechaKey()).in('jugador_id', [an[i - 1], id]);
+      const o = Object.fromEntries((r.data || []).map(x => [x.jugador_id, x.orden]));
+      if (o[id] != null && o[an[i - 1]] != null){
+        await sb.from('anotaciones').update({orden: o[an[i - 1]]}).eq('fecha', fechaKey()).eq('jugador_id', id);
+        await sb.from('anotaciones').update({orden: o[id]}).eq('fecha', fechaKey()).eq('jugador_id', an[i - 1]);
+      }
+    } else return;
+    await cargarVivo();
+  } else {
+    const ids = arrived(), i = ids.indexOf(id);
+    if (e.target.dataset.up && i > 0) [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]];
+    else if (e.target.dataset.quita) ids.splice(i, 1);
+    else return;
+    lleg.present = ids; guardarLleg(); renderAsis();
+  }
+});
+let armedClear = false;
+$('#limpiar').addEventListener('click', e => {
+  const b = e.currentTarget;
+  const reset = () => { armedClear = false; b.textContent = 'Reiniciar llegadas'; b.classList.remove('del', 'armed'); };
+  if (!armedClear){ armedClear = true; b.textContent = '¿Borrar las llegadas?'; b.classList.add('del', 'armed'); setTimeout(() => { if (armedClear) reset(); }, 4000); return; }
+  reset(); lleg = {fecha: fechaKey(), present: [], last: null}; teams = null; guardarLleg(); render();
+});
+
+/* mensaje al grupo */
+function ordenTexto(){
+  const an = anotados(), n = an.length;
+  const total = n < 12 ? 12 : (n < 16 ? 16 : Math.max(n, Math.min(28, n + 2)));
+  let t = (est.encabezado || ENC0).replace('{fecha}', fechaTxt()) + '\n';
+  for (let i = 1; i <= total; i++){
+    if (i === 13 && n < 16) t += 'Lista de espera (si se completan 16 se abre la otra media cancha y juegan todos):\n';
+    if (i === 29) t += 'Lista de espera (entran si alguien se quita):\n';
+    t += i + '.' + (i <= n ? ' ' + corto(J(an[i - 1])) : '') + '\n';
+  }
+  return (t + '\nAnótense aquí: ' + location.origin + location.pathname).trim();
+}
+$('#mandarCopia').addEventListener('click', () => copy(ordenTexto()));
+
+/* pegar chat del grupo */
+const HDR = [
+  /^\[(\d{1,2}\/\d{1,2}\/\d{2,4}),?\s+([\d:.]+(?:\s?[ap]\.?\s?m\.?)?)\]\s*([^:]{1,60}?):\s?(.*)$/i,
+  /^\[([\d:.]+(?:\s?[ap]\.?\s?m\.?)?),?\s+(\d{1,2}\/\d{1,2}\/\d{2,4})\]\s*([^:]{1,60}?):\s?(.*)$/i,
+  /^(\d{1,2}\/\d{1,2}\/\d{2,4}),?\s+([\d:.]+(?:\s?[ap]\.?\s?m\.?)?)\s+[-–]\s+([^:]{1,60}?):\s?(.*)$/i
+];
+function parseFecha(x){
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(x || ''); if (!m) return null;
+  let d = +m[1], mo = +m[2], y = +m[3]; if (y < 100) y += 2000; if (mo > 12 && d <= 12) [d, mo] = [mo, d];
+  return new Date(y, mo - 1, d);
+}
+const SLOT = /^(\d{1,2})\s*[.)\-]\s*(.*)$/;
+/* una versión de la lista numerada: al menos 3 renglones numerados; devuelve los puestos con nombre */
+function puestos(text){
+  let cnt = 0; const out = [];
+  text.split('\n').forEach(l => {
+    const m = SLOT.exec(l.trim()); if (!m) return; cnt++;
+    const name = m[2].replace(/[^\p{L}\p{N}\s.'()-]/gu, '').replace(/\s+/g, ' ').replace(/^[\s.-]+|[\s.-]+$/g, '');
+    if (name) out.push({n: +m[1], name});
+  });
+  return cnt >= 3 ? out : null;
+}
+function mensajes(txt){
+  const out = []; let cur = null;
+  txt.split(/\r?\n/).forEach(raw => {
+    const line = raw.replace(/[‎‏‪-‮⁦-⁩]/g, '').trim();
+    if (!line) return;
+    let h = null;
+    for (let i = 0; i < HDR.length; i++){ const m = HDR[i].exec(line); if (m){ h = i === 1 ? {d: m[2], s: m[3], t: m[4]} : {d: m[1], s: m[3], t: m[4]}; break; } }
+    if (h){ cur = {fecha: parseFecha(h.d), sender: h.s.replace(/^~\s*/, '').trim(), text: h.t}; out.push(cur); }
+    else if (cur) cur.text += '\n' + line;
+    else { cur = {fecha: null, sender: '', text: line, suelto: true}; out.push(cur); }
+  });
+  return out;
+}
+function porDatos(d){
+  const same = jug.filter(j => idKey(j) === idKey(d));
+  if (same.length <= 1) return same[0] ? same[0].id : null;
+  const x = same.find(j => (d.apellido2 && norm(j.apellido2) === norm(d.apellido2)) || (d.apodo && norm(j.apodo) === norm(d.apodo)));
+  return x ? x.id : null;
+}
+function porNombre(x){
+  const n = norm(String(x).replace(/\(.*?\)/g, '')); if (!n) return null;
+  const hit = f => { const r = jug.filter(f); return r.length === 1 ? r[0].id : null; };
+  return hit(j => norm(full(j)) === n) || hit(j => idKey(j) === n) || hit(j => j.apodo && norm(j.apodo) === n) || hit(j => norm(j.nombre) === n) || hit(j => norm(j.apellido) === n) || hit(j => n.startsWith(idKey(j) + ' ')) || (n.length >= 4 ? hit(j => norm(j.nombre).startsWith(n) || (j.apodo && norm(j.apodo).startsWith(n))) : null) || null;
+}
+function porSender(x){
+  if (!x) return null;
+  if (digits(x).length >= 8){ const d = tel8(x); const id = Object.keys(est.tel || {}).find(k => vivo(k) && tel8(est.tel[k]) === d); if (id) return id; }
+  const a = (est.alias || {})[norm(x)]; if (a && vivo(a)) return a;
+  return porNombre(x);
+}
+const RX_OUT = /(estoy fuera|ya no voy|ya no puedo|no voy a poder|no puedo|me quito|qu[ií]t[ae]n?me|me bajo|me borro|b[oó]rr[ae]n?me|no voy|no puedo ir|no llego|me salgo|s[aá]qu[ae]n?me|(^|\s)-1(\s|$))/i;
+const RX_IN = /((^|\s)\+1(\s|$)|me anoto|an[oó]t[ae]n?me|me apunto|ap[uú]nt[ae]n?me|yo voy|(^|\s)voy(\s|!|\.|$)|confirmo|cuenten conmigo|^\s*yo[\s!.]*$)/i;
+function eventos(txt){
+  const ev = [], versiones = []; let viejos = 0;
+  const since = lunes(); since.setDate(since.getDate() - 6); since.setHours(0, 0, 0, 0);
+  for (const m of mensajes(txt)){
+    if (m.fecha && m.fecha < since){ viejos++; continue; }
+    const tok = /\[MJ([AB])\|([^|\]\n]*)\|([^|\]\n]*)\|([^|\]\n]*)\|([^|\]\n]*)\]/.exec(m.text);
+    if (tok){
+      const d = {nombre: tok[2].trim(), apellido: tok[3].trim(), apellido2: tok[4].trim(), apodo: tok[5].trim()};
+      ev.push({tipo: tok[1] === 'A' ? 'in' : 'out', quien: d.nombre + ' ' + d.apellido + (d.apodo ? ' (' + d.apodo + ')' : ''), sender: m.sender, id: porDatos(d) || porSender(m.sender), texto: 'Desde el link' + (m.sender ? ' · ' + m.sender : '')});
+      continue;
+    }
+    if (/\[MJ\|/.test(m.text)) continue;
+    const pv = puestos(m.text);
+    if (pv){ versiones.push(pv); continue; }
+    const t = m.text.slice(0, 200);
+    const tipo = RX_OUT.test(t) ? 'out' : (RX_IN.test(t) ? 'in' : null);
+    if (!tipo || !m.sender) continue;
+    ev.push({tipo, quien: m.sender, sender: m.sender, id: porSender(m.sender), texto: '“' + t.replace(/\s+/g, ' ').slice(0, 70) + '”'});
+  }
+  /* juntar todas las copias de la lista: cada nombre conserva el número donde apareció primero */
+  const vistos = new Map(); let ord = 0;
+  versiones.forEach(v => v.forEach(x => {
+    const k = norm(x.name); if (vistos.has(k)) return;
+    const dueno = [...vistos.values()].find(y => y.n === x.n);
+    vistos.set(k, {name: x.name, n: x.n, ord: ord++, choque: dueno ? dueno.name : null});
+  }));
+  const ultima = versiones.length ? new Set(versiones[versiones.length - 1].map(x => norm(x.name))) : null;
+  const lista = [...vistos.entries()].sort((a, b) => a[1].n - b[1].n || a[1].ord - b[1].ord).map(([k, x]) => ({
+    tipo: 'in', quien: x.name, sender: x.name, id: porSender(x.name), lista: true,
+    texto: 'Puesto ' + x.n + ' de la lista' + (x.choque ? ' · se puso en el mismo número que ' + x.choque : '') + (ultima && !ultima.has(k) ? ' · lo borraron en la última copia: revisá' : '')
+  }));
+  return {ev: lista.concat(ev), viejos, versiones: versiones.length};
+}
+
+let pend = [];
+function renderEv(viejos, imp){
+  const opts = sel => '<option value="">— ignorar —</option>' + jug.slice().sort(byName).map(j => `<option value="${esc(j.id)}"${j.id === sel ? ' selected' : ''}>${esc(full(j) + (j.apodo ? ' (' + j.apodo + ')' : ''))}</option>`).join('');
+  const nota = imp ? `<p class="note">${esc(imp)}</p>` : '';
+  if (!pend.length){ $('#chatRes').innerHTML = nota + `<p class="err">No encontré anotaciones nuevas${viejos ? ' (' + viejos + ' mensajes eran de semanas anteriores)' : ''}.</p>`; return; }
+  const sinId = pend.filter(e => !e.id).length;
+  $('#chatRes').innerHTML = nota + pend.map((e, i) => `<div class="ev" data-i="${i}"><input type="checkbox"${e.id ? ' checked' : ''} aria-label="Aplicar"><div class="txt"><b>${e.tipo === 'in' ? 'Se anota' : 'Ya no va'}: ${esc(e.quien)}</b><br>${esc(e.texto)}</div><select aria-label="Jugador">${opts(e.id)}</select></div>`).join('')
+    + `<p class="hint">${sinId ? sinId + ' sin reconocer: elegí el jugador y la próxima vez lo reconozco solo. ' : ''}${viejos ? viejos + ' mensajes de semanas anteriores no se tomaron en cuenta.' : ''}</p><div class="bar"><button id="evOk" class="pri">Aplicar a la lista</button></div>`;
+}
+$('#chatRes').addEventListener('change', e => {
+  const row = e.target.closest('.ev'); if (!row || e.target.tagName !== 'SELECT') return;
+  const ev = pend[+row.dataset.i]; ev.id = e.target.value || null; ev.manual = true; row.querySelector('input').checked = !!ev.id;
+});
+$('#chatRes').addEventListener('click', async e => {
+  if (e.target.id !== 'evOk') return;
+  e.target.disabled = true;
+  const an = new Set(anotados()), nuevos = []; let quita = 0;
+  for (const r of document.querySelectorAll('#chatRes .ev')){
+    const ev = pend[+r.dataset.i];
+    if (!r.querySelector('input').checked || !ev.id || !vivo(ev.id)) continue;
+    if (ev.manual && ev.sender){
+      if (digits(ev.sender).length >= 8 && !(fichas[ev.id] && fichas[ev.id].tel)){ await sb.from('fichas').upsert({jugador_id: ev.id, cat: catOf(ev.id), tel: digits(ev.sender).slice(-15)}); }
+      else est.alias[norm(ev.sender)] = ev.id;
+    }
+    if (ev.tipo === 'in' && !an.has(ev.id)){ an.add(ev.id); nuevos.push(ev.id); }
+    else if (ev.tipo === 'out' && an.has(ev.id)){ an.delete(ev.id); quita++; await sb.from('anotaciones').delete().eq('fecha', fechaKey()).eq('jugador_id', ev.id); }
+  }
+  await anotarAdmin(nuevos); guardarConfig();
+  pend = []; $('#chat').value = '';
+  $('#chatRes').innerHTML = `<p class="note">${nuevos.length} anotado${nuevos.length === 1 ? '' : 's'} nuevo${nuevos.length === 1 ? '' : 's'}${quita ? ', ' + quita + ' ya no ' + (quita === 1 ? 'va' : 'van') : ''}.</p>`;
+  await cargarAdmin(); await cargarVivo();
+});
+$('#chatOk').addEventListener('click', () => {
+  const txt = $('#chat').value; if (!txt.trim()) return;
+  const {ev, viejos, versiones} = eventos(txt); pend = ev;
+  renderEv(viejos, versiones > 1 ? 'Junté ' + versiones + ' copias de la lista para que nadie se pierda.' : '');
+});
+
+/* ---------- armado de equipos ---------- */
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const r = Math.floor(Math.random() * (i + 1)); [a[i], a[r]] = [a[r], a[i]]; } return a; }
+function marcas(j){ return [idKey(j), norm(j.apodo)].filter(Boolean); }
+function coincide(j, l){ const m = marcas(j); return (l || []).some(x => m.includes(norm(x))); }
+function faltas(cats, r){
+  const nA = cats.filter(c => c === 'A').length, nB = cats.filter(c => c === 'B').length, out = [];
+  if (nA > r.a) out.push(nA + ' A');
+  const mb = nA ? r.b1 : r.b0;
+  if (nB > mb) out.push(nB + ' B' + (nA ? ' junto a una A' : ' sin A'));
+  return out;
+}
+function armar(ids, k){
+  const r = R();
+  const P = ids.map(id => jug.find(j => j.id === id)).filter(Boolean).map(j => ({id:j.id, p:PTS[catOf(j.id)], c:catOf(j.id), g:posGrp(j.pos), j}));
+  const idx = new Map(P.map((x, i) => [x.id, i]));
+  const pairs = [];
+  (cfg.sep || []).forEach(s => {
+    const A = P.filter(x => coincide(x.j, s.a)), B = P.filter(x => coincide(x.j, s.b));
+    A.forEach(a => B.forEach(b => { if (a !== b) pairs.push([idx.get(a.id), idx.get(b.id)]); }));
+  });
+  const cost = (T) => {
+    const team = new Array(P.length); T.forEach((t, i) => t.forEach(x => team[x] = i));
+    let c = 0;
+    const sums = T.map(t => t.reduce((s, x) => s + P[x].p, 0));
+    const mS = sums.reduce((a, b) => a + b, 0) / T.length;
+    sums.forEach(s => c += (s - mS) ** 2 * 6);
+    T.forEach(t => {
+      const nA = t.filter(x => P[x].c === 'A').length, nB = t.filter(x => P[x].c === 'B').length;
+      c += Math.max(0, nA - r.a) * 150 + Math.max(0, nB - (nA ? r.b1 : r.b0)) * 120;
+      const nF = t.filter(x => P[x].g === 'F').length, nC = t.filter(x => P[x].g === 'C').length;
+      c += (nF - nC) ** 2 * 1.5;
+    });
+    ['A','B','C'].forEach(g => { const n = T.map(t => t.filter(x => P[x].c === g).length); c += (Math.max(...n) - Math.min(...n)) ** 2; });
+    pairs.forEach(([a, b]) => { if (team[a] === team[b]) c += 1000; });
+    return c;
+  };
+  const sols = [];
+  for (let rr = 0; rr < 12; rr++){
+    const order = shuffle(P.map((_, i) => i)).sort((a, b) => P[b].p - P[a].p);
+    const T = Array.from({length:k}, () => []);
+    order.forEach((x, i) => { const rnd = Math.floor(i / k), pos = i % k; T[rnd % 2 ? k - 1 - pos : pos].push(x); });
+    let cur = cost(T);
+    for (let it = 0; it < 2500; it++){
+      const a = Math.floor(Math.random() * k); let b = Math.floor(Math.random() * (k - 1)); if (b >= a) b++;
+      const ia = Math.floor(Math.random() * T[a].length), ib = Math.floor(Math.random() * T[b].length);
+      [T[a][ia], T[b][ib]] = [T[b][ib], T[a][ia]];
+      const nc = cost(T);
+      if (nc <= cur) cur = nc; else [T[a][ia], T[b][ib]] = [T[b][ib], T[a][ia]];
+    }
+    sols.push({T: T.map(t => t.map(x => P[x].id)), c: cur});
+  }
+  const best = Math.min(...sols.map(s => s.c));
+  const pick = shuffle(sols.filter(s => s.c <= best + 0.6))[0].T;
+  /* los equipos con quienes llegaron antes entran a jugar primero */
+  const pos = new Map(ids.map((id, i) => [id, i]));
+  const avg = t => t.reduce((s, id) => s + pos.get(id), 0) / t.length;
+  return pick.sort((a, b) => avg(a) - avg(b));
+}
+
+function hacer(){
+  const ids = prioridad(), c = cupo(ids.length);
+  if (!c.t){ toast('Se ocupan al menos 8 para dos equipos'); return; }
+  teams = armar(ids.slice(0, c.juegan), c.t);
+  lleg.last = {T: teams, espera: ids.slice(c.juegan)}; guardarLleg(); renderTeams();
+  $('#resultado').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+$('#armar').addEventListener('click', hacer);
+$('#rearmar').addEventListener('click', hacer);
+const ordenEq = (a, b) => ('FCU'.indexOf(posGrp(a.pos)) - 'FCU'.indexOf(posGrp(b.pos))) || (PTS[catOf(b.id)] - PTS[catOf(a.id)]);
+function mixTxt(t){
+  const n = g => t.filter(j => posGrp(j.pos) === g).length;
+  return [[n('F'), 'alero', 'aleros'], [n('C'), 'poste', 'postes'], [n('U'), 'sin posición', 'sin posición']].filter(x => x[0]).map(x => x[0] + ' ' + (x[0] === 1 ? x[1] : x[2])).join(' · ');
+}
+const teamObjs = () => teams.map(t => t.map(J).filter(Boolean).sort(ordenEq));
+const esperaObjs = () => ((lleg.last && lleg.last.espera) || []).map(J).filter(Boolean);
+function renderTeams(){
+  if (!teams && lleg.last && Array.isArray(lleg.last.T)) teams = lleg.last.T;
+  const box = $('#resultado');
+  if (!teams){ box.classList.add('hide'); return; }
+  const T = teamObjs(), r = R(), W = esperaObjs();
+  box.classList.remove('hide');
+  $('#equipos').innerHTML = T.map((t, i) => {
+    const f = faltas(t.map(j => catOf(j.id)), r);
+    return `<article class="team t${i % 4}${courtOf(i, T.length).startsWith('Afuera') ? ' wait' : ''}"><header><div class="court">${courtOf(i, T.length)}</div><h3>Equipo ${i + 1}</h3><div class="mix">nivel ${t.reduce((s, j) => s + PTS[catOf(j.id)], 0)} · ${esc(mixTxt(t))}</div>${f.length ? `<div class="warn">No se pudo evitar: ${esc(f.join(', '))}</div>` : ''}</header><ol>${t.map(j => `<li><b>${esc(corto(j))}</b><span class="tag">${esc(posName(j.pos))}</span><span class="cat c${catOf(j.id)}">${catOf(j.id)}</span></li>`).join('')}</ol></article>`;
+  }).join('') + (W.length ? `<article class="team wait"><header><div class="court">Lista de espera</div><h3>Esperan</h3><div class="mix">Entran por orden de llegada</div></header><ol>${W.map((j, i) => `<li><b>${i + 1}. ${esc(corto(j))}</b><span class="tag">${esc(posName(j.pos))}</span></li>`).join('')}</ol></article>` : '');
+}
+function teamsText(){
+  const T = teamObjs(), W = esperaObjs();
+  return 'Mejenga ' + fechaTxt() + '\n\n' + T.map((t, i) => '*Equipo ' + (i + 1) + '* (' + courtOf(i, T.length) + ')\n' + t.map(j => '• ' + corto(j) + ' (' + posName(j.pos) + ')').join('\n')).join('\n\n')
+    + (W.length ? '\n\n*En espera*\n' + W.map((j, i) => (i + 1) + '. ' + corto(j)).join('\n') : '');
+}
+$('#copiar').addEventListener('click', () => teams && copy(teamsText()));
+$('#publicar').addEventListener('click', async () => {
+  if (!teams) return;
+  const T = teamObjs();
+  const r = await sb.from('publicado').upsert({clave: 'equipos', valor: {key: fechaKey(), equipos: T.map((t, i) => ({n: 'Equipo ' + (i + 1), c: courtOf(i, T.length), j: t.map(j => ({n: corto(j), p: posName(j.pos)}))})), espera: esperaObjs().map(corto)}, actualizado: new Date().toISOString()});
+  toast(r.error ? 'No se pudieron publicar' : 'Equipos visibles en el link');
+});
+
+/* ---------- admin: jugadores ---------- */
+let armedDel = null;
+function renderPlist(){
+  $('#njug').textContent = jug.length ? '(' + jug.length + ')' : '';
+  const q = norm($('#pbuscar').value);
+  const list = jug.slice().sort(byName).filter(j => !q || norm(full(j) + ' ' + (j.apodo || '')).includes(q));
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#plist')) return;
+  $('#plist').innerHTML = list.length ? list.map(j => {
+    const c = catOf(j.id), t = (fichas[j.id] && fichas[j.id].tel) || '';
+    return `<div class="pl" data-id="${esc(j.id)}"><div class="nm"><b>${esc(full(j))}</b><span class="tag">${j.apodo ? '“' + esc(j.apodo) + '”' : 'sin apodo'}</span></div>
+      <select data-f="pos" aria-label="Posición">${posOpts(j.pos)}</select>
+      <input type="tel" inputmode="tel" data-f="tel" value="${esc(t)}" placeholder="Teléfono" aria-label="Teléfono">
+      <span class="seg" role="group" aria-label="Categoría">${['A','B','C'].map(x => `<button data-cat="${x}" class="${x}${c === x ? ' on' : ''}">${x}</button>`).join('')}</span>
+      <button class="del${armedDel === j.id ? ' armed' : ''}" data-del="1" aria-label="Eliminar">${armedDel === j.id ? '¿Seguro?' : '✕'}</button></div>`;
+  }).join('') : '<p class="hint">Sin jugadores.</p>';
+}
+$('#pbuscar').addEventListener('input', renderPlist);
+async function setFicha(id, cambio){
+  const f = {jugador_id: id, cat: catOf(id), tel: (fichas[id] && fichas[id].tel) || '', ...cambio};
+  const r = await sb.from('fichas').upsert(f);
+  if (r.error){ toast('No se pudo guardar'); return; }
+  fichas[id] = {cat: f.cat, tel: f.tel}; if (f.tel) est.tel[id] = f.tel; else delete est.tel[id];
+}
+$('#plist').addEventListener('change', async e => {
+  const row = e.target.closest('.pl'); if (!row) return; const id = row.dataset.id;
+  if (e.target.dataset.f === 'tel'){ await setFicha(id, {tel: digits(e.target.value).slice(-15)}); toast('Teléfono guardado'); e.target.blur(); return; }
+  if (e.target.dataset.f === 'pos'){ const r = await sb.from('jugadores').update({pos: e.target.value}).eq('id', id); if (r.error) toast('No se pudo guardar'); else { J(id).pos = e.target.value; e.target.blur(); } }
+});
+$('#plist').addEventListener('click', async e => {
+  const row = e.target.closest('.pl'); if (!row) return; const id = row.dataset.id;
+  if (e.target.dataset.cat){ await setFicha(id, {cat: e.target.dataset.cat}); e.target.blur(); render(); return; }
+  if (e.target.dataset.del){
+    if (armedDel !== id){ armedDel = id; e.target.blur(); renderPlist(); setTimeout(() => { if (armedDel === id){ armedDel = null; renderPlist(); } }, 4000); return; }
+    armedDel = null; e.target.blur();
+    const r = await sb.from('jugadores').delete().eq('id', id);
+    if (r.error){ toast('No se pudo eliminar'); return; }
+    lleg.present = lleg.present.filter(x => x !== id); guardarLleg(); toast('Jugador eliminado');
+    await cargarPublico(); await cargarAdmin();
+  }
+});
+$('#a-ok').addEventListener('click', async () => {
+  const d = {nombre: cap($('#a-nombre').value), apellido: cap($('#a-apellido').value), apellido2: cap($('#a-apellido2').value), apodo: clean($('#a-apodo').value), pos: $('#a-pos').value};
+  const err = $('#a-err');
+  if (!d.nombre || !d.apellido){ err.textContent = 'Falta nombre o apellido.'; return; }
+  const same = jug.filter(j => idKey(j) === idKey(d));
+  if (same.length && !(d.apellido2 && !same.some(j => norm(j.apellido2) === norm(d.apellido2))) && !(d.apodo && !same.some(j => norm(j.apodo) === norm(d.apodo)))){ err.textContent = 'Ya existe ' + full(same[0]) + '. Poné segundo apellido o un apodo distinto.'; return; }
+  err.textContent = '';
+  const r = await sb.from('jugadores').insert(d).select('id').single();
+  if (r.error){ err.textContent = 'No se pudo guardar: revisá que el nombre tenga solo letras.'; return; }
+  await setFicha(r.data.id, {cat: $('#a-cat').value, tel: digits($('#a-tel').value).slice(-15)});
+  ['#a-nombre', '#a-apellido', '#a-apellido2', '#a-apodo', '#a-tel'].forEach(s => $(s).value = ''); $('#a-pos').value = '';
+  toast('Agregado'); await cargarPublico();
+});
+
+/* ---------- admin: ajustes ---------- */
+function renderAjustes(){
+  const r = R(); if (document.activeElement && !['r-a', 'r-b0', 'r-b1'].includes(document.activeElement.id)){ $('#r-a').value = r.a; $('#r-b0').value = r.b0; $('#r-b1').value = r.b1; }
+  if (document.activeElement !== $('#enc')) $('#enc').value = est.encabezado || ENC0;
+  $('#sesTxt').textContent = session ? 'Entraste como ' + session.user.email + '.' : '';
+  const acc = {inscripcion: 'se inscribió', anotado: 'se anotó', no_voy: 'dijo que ya no va'};
+  $('#movs').innerHTML = movs.length ? movs.map(m => `<li>${esc(new Date(m.creado).toLocaleString('es-CR', {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}))} · <b>${esc(corto(J(m.jugador_id)))}</b> ${esc(acc[m.accion] || m.accion)}</li>`).join('') : '<li class="hint">Sin movimientos todavía.</li>';
+}
+[['#r-a', 'a'], ['#r-b0', 'b0'], ['#r-b1', 'b1']].forEach(([s, k]) => $(s).addEventListener('change', e => {
+  const v = Math.max(0, Math.min(4, parseInt(e.target.value, 10) || 0));
+  est.reglas = {...R(), [k]: k === 'a' ? Math.max(1, v) : v}; guardarConfig(); render();
+}));
+$('#enc').addEventListener('change', e => { const v = e.target.value.trim(); est.encabezado = v && v !== ENC0 ? v.slice(0, 300) : ''; guardarConfig(); render(); });
+$('#verJug').addEventListener('click', () => { preview = true; vista(); scrollTo(0, 0); });
+$('#volverBtn').addEventListener('click', () => { preview = false; vista(); });
+$('#salir').addEventListener('click', async () => { await sb.auth.signOut(); admin = dueno = false; session = null; fichas = {}; cfg = {sep: []}; vista(); });
+
+/* ---------- login ---------- */
+$('#adminBtn').addEventListener('click', () => { if (admin){ preview = false; vista(); return; } loginOpen = true; vista(); scrollTo(0, 0); $('#l-email').focus(); });
+$('#l-volver').addEventListener('click', () => { loginOpen = false; vista(); });
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('#l-email').value.trim().toLowerCase(), err = $('#l-err');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ err.textContent = 'Escribí un correo válido.'; return; }
+  $('#l-ok').disabled = true; err.textContent = '';
+  const r = await sb.auth.signInWithOtp({email, options: {emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true}});
+  $('#l-ok').disabled = false;
+  err.textContent = r.error ? 'No se pudo enviar el enlace. Esperá un minuto e intentá de nuevo.' : 'Listo: revisá tu correo y abrí el enlace en este mismo navegador.';
+});
+async function revisarSesion(s){
+  session = s || null;
+  if (!session){ admin = dueno = false; vista(); return; }
+  const [a, d] = await Promise.all([sb.rpc('es_admin'), sb.rpc('es_dueno')]);
+  admin = !!a.data; dueno = !!d.data;
+  if (!admin){ $('#l-err').textContent = 'Este correo no es administrador.'; await sb.auth.signOut(); session = null; loginOpen = true; vista(); return; }
+  loginOpen = false; preview = false; vista();
+  await cargarAdmin();
+}
+
+/* ---------- arranque ---------- */
+(async () => {
+  if (!sb){ setEstado('No se pudo cargar. Revisá tu conexión.'); return; }
+  vista();
+  await cargarPublico();
+  const {data} = await sb.auth.getSession();
+  await revisarSesion(data.session);
+  sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' && (!session || session.user.id !== s.user.id)) revisarSesion(s); if (ev === 'SIGNED_OUT') revisarSesion(null); });
+  setInterval(() => { if (!document.hidden) cargarVivo(); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) cargarVivo(); });
+})();
+}
+</script>
+</body>
+</html>

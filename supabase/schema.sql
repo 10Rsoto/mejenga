@@ -85,6 +85,7 @@ grant select on public.jugadores, public.anotaciones, public.publicado to anon, 
 grant insert, update, delete on public.jugadores, public.anotaciones, public.publicado to authenticated;
 grant select, insert, update, delete on public.fichas, public.ajustes, public.ajustes_dueno to authenticated;
 grant select on public.movimientos, public.admins to authenticated;
+grant insert, delete on public.admins to authenticated;
 
 alter table public.jugadores     enable row level security;
 alter table public.fichas        enable row level security;
@@ -101,7 +102,8 @@ drop policy if exists admin on public.jugadores;
 create policy admin on public.jugadores for all to authenticated using (public.es_admin()) with check (public.es_admin());
 
 drop policy if exists admin on public.fichas;
-create policy admin on public.fichas for all to authenticated using (public.es_admin()) with check (public.es_admin());
+drop policy if exists dueno on public.fichas;
+create policy dueno on public.fichas for all to authenticated using (public.es_dueno()) with check (public.es_dueno());
 
 drop policy if exists leer on public.anotaciones;
 create policy leer on public.anotaciones for select to anon, authenticated using (true);
@@ -113,6 +115,10 @@ create policy admin on public.movimientos for select to authenticated using (pub
 
 drop policy if exists admin on public.admins;
 create policy admin on public.admins for select to authenticated using (public.es_admin());
+drop policy if exists dueno_agrega on public.admins;
+create policy dueno_agrega on public.admins for insert to authenticated with check (public.es_dueno() and not dueno);
+drop policy if exists dueno_quita on public.admins;
+create policy dueno_quita on public.admins for delete to authenticated using (public.es_dueno() and not dueno);
 
 drop policy if exists admin on public.ajustes;
 create policy admin on public.ajustes for all to authenticated using (public.es_admin()) with check (public.es_admin());
@@ -163,7 +169,7 @@ begin
   end if;
   if v_ap <> '' and exists (select 1 from jugadores j where j.apodo <> '' and sin_tildes(j.apodo) = sin_tildes(v_ap)) then raise exception 'APODO_USADO' using errcode = 'P0001'; end if;
   insert into jugadores (nombre, apellido, apellido2, apodo, pos) values (v_n, v_a, v_a2, v_ap, v_pos) returning id into v_id;
-  insert into fichas (jugador_id, tel) values (v_id, v_tel);
+  insert into fichas (jugador_id, tel) values (v_id, v_tel) on conflict (jugador_id) do update set tel = excluded.tel;
   insert into movimientos (jugador_id, accion) values (v_id, 'inscripcion');
   return v_id;
 end $$;
@@ -195,3 +201,122 @@ revoke all on function public.inscribirme(text, text, text, text, text, text), p
 grant execute on function public.inscribirme(text, text, text, text, text, text), public.anotarme(uuid), public.no_voy(uuid),
   public.proximo_lunes() to anon, authenticated;
 grant execute on function public.es_admin(), public.es_dueno(), public.sin_tildes(text) to anon, authenticated;
+
+-- ---------- toda ficha nueva nace con categoría B (los administradores no tocan fichas) ----------
+create or replace function public.crear_ficha() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into fichas (jugador_id) values (new.id) on conflict (jugador_id) do nothing;
+  return new;
+end $$;
+drop trigger if exists ficha_nueva on public.jugadores;
+create trigger ficha_nueva after insert on public.jugadores for each row execute function public.crear_ficha();
+revoke all on function public.crear_ficha() from public;
+
+-- ---------- armado de equipos en el servidor ----------
+-- Usa categorías, posiciones y reglas privadas sin enviarlas al navegador: devuelve solo los ids de cada equipo.
+create or replace function public._costo(t int[], k int, pts int[], cat text[], grp text[], pa int[], pb int[], ra int, rb0 int, rb1 int)
+returns double precision language plpgsql immutable set search_path = public as $$
+declare
+  n int := coalesce(array_length(t, 1), 0);
+  s int[] := array_fill(0, array[k]); na int[] := array_fill(0, array[k]); nb int[] := array_fill(0, array[k]);
+  nc int[] := array_fill(0, array[k]); nf int[] := array_fill(0, array[k]); np int[] := array_fill(0, array[k]);
+  c double precision := 0; m double precision := 0; i int; x int;
+  mxa int; mna int; mxb int; mnb int; mxc int; mnc int;
+begin
+  for i in 1..n loop
+    x := t[i]; s[x] := s[x] + pts[i];
+    if cat[i] = 'A' then na[x] := na[x] + 1; elsif cat[i] = 'B' then nb[x] := nb[x] + 1; else nc[x] := nc[x] + 1; end if;
+    if grp[i] = 'F' then nf[x] := nf[x] + 1; elsif grp[i] = 'C' then np[x] := np[x] + 1; end if;
+  end loop;
+  for x in 1..k loop m := m + s[x]; end loop;
+  m := m / k;
+  mxa := na[1]; mna := na[1]; mxb := nb[1]; mnb := nb[1]; mxc := nc[1]; mnc := nc[1];
+  for x in 1..k loop
+    c := c + (s[x] - m) * (s[x] - m) * 6
+           + greatest(0, na[x] - ra) * 150
+           + greatest(0, nb[x] - (case when na[x] > 0 then rb1 else rb0 end)) * 120
+           + (nf[x] - np[x]) * (nf[x] - np[x]) * 1.5;
+    mxa := greatest(mxa, na[x]); mna := least(mna, na[x]);
+    mxb := greatest(mxb, nb[x]); mnb := least(mnb, nb[x]);
+    mxc := greatest(mxc, nc[x]); mnc := least(mnc, nc[x]);
+  end loop;
+  c := c + (mxa - mna) * (mxa - mna) + (mxb - mnb) * (mxb - mnb) + (mxc - mnc) * (mxc - mnc);
+  for i in 1..coalesce(array_length(pa, 1), 0) loop
+    if t[pa[i]] = t[pb[i]] then c := c + 1000; end if;
+  end loop;
+  return c;
+end $$;
+
+create or replace function public.armar_equipos(p_ids uuid[], p_k int) returns jsonb
+language plpgsql volatile security definer set search_path = public as $$
+declare
+  n int := coalesce(array_length(p_ids, 1), 0);
+  pts int[] := '{}'; cat text[] := '{}'; grp text[] := '{}'; k1 text[] := '{}'; k2 text[] := '{}';
+  pa int[] := '{}'; pb int[] := '{}';
+  ra int := 1; rb0 int := 2; rb1 int := 2;
+  v jsonb; regla jsonb; la text[]; lb text[];
+  vpos text; vcat text; vk1 text; vk2 text;
+  i int; j int; r int; it int; a int; b int; tmp int; tm int;
+  cur double precision; nuevo double precision; best double precision;
+  t int[]; bestt int[]; ord int[]; res jsonb;
+begin
+  if not es_admin() then raise exception 'NO_AUTORIZADO' using errcode = 'P0001'; end if;
+  if n < 4 or n > 40 or p_k < 2 or p_k > 7 or p_k > n then raise exception 'DATOS' using errcode = 'P0001'; end if;
+  if (select count(distinct x) from unnest(p_ids) x) <> n then raise exception 'DATOS' using errcode = 'P0001'; end if;
+  select valor into v from ajustes_dueno where clave = 'reglas';
+  if v is not null then
+    ra := greatest(1, coalesce((v ->> 'a')::int, 1)); rb0 := coalesce((v ->> 'b0')::int, 2); rb1 := coalesce((v ->> 'b1')::int, 2);
+  end if;
+  for i in 1..n loop
+    select j2.pos, coalesce(f.cat, 'B'), sin_tildes(split_part(j2.nombre, ' ', 1)) || ' ' || sin_tildes(j2.apellido), sin_tildes(j2.apodo)
+      into vpos, vcat, vk1, vk2
+      from jugadores j2 left join fichas f on f.jugador_id = j2.id where j2.id = p_ids[i];
+    if not found then raise exception 'NO_EXISTE' using errcode = 'P0001'; end if;
+    cat := cat || vcat;
+    pts := pts || (case vcat when 'A' then 3 when 'C' then 1 else 2 end);
+    grp := grp || (case vpos when 'alero' then 'F' when 'poste' then 'C' else 'U' end);
+    k1 := k1 || vk1; k2 := k2 || coalesce(vk2, '');
+  end loop;
+  select valor into v from ajustes_dueno where clave = 'sep';
+  if v is not null then
+    for regla in select value from jsonb_array_elements(coalesce(v -> 'sep', '[]'::jsonb)) loop
+      select coalesce(array_agg(sin_tildes(x)), '{}') into la from jsonb_array_elements_text(coalesce(regla -> 'a', '[]'::jsonb)) x;
+      select coalesce(array_agg(sin_tildes(x)), '{}') into lb from jsonb_array_elements_text(coalesce(regla -> 'b', '[]'::jsonb)) x;
+      for i in 1..n loop
+        if k1[i] = any(la) or (k2[i] <> '' and k2[i] = any(la)) then
+          for j in 1..n loop
+            if j <> i and (k1[j] = any(lb) or (k2[j] <> '' and k2[j] = any(lb))) then pa := pa || i; pb := pb || j; end if;
+          end loop;
+        end if;
+      end loop;
+    end loop;
+  end if;
+  for r in 1..8 loop
+    select array_agg(x order by pts[x] desc, random()) into ord from generate_series(1, n) x;
+    t := array_fill(0, array[n]);
+    for i in 1..n loop
+      tm := (i - 1) % p_k;
+      if ((i - 1) / p_k) % 2 = 1 then tm := p_k - 1 - tm; end if;
+      t[ord[i]] := tm + 1;
+    end loop;
+    cur := _costo(t, p_k, pts, cat, grp, pa, pb, ra, rb0, rb1);
+    for it in 1..1500 loop
+      a := 1 + floor(random() * n)::int; b := 1 + floor(random() * n)::int;
+      continue when t[a] = t[b];
+      tmp := t[a]; t[a] := t[b]; t[b] := tmp;
+      nuevo := _costo(t, p_k, pts, cat, grp, pa, pb, ra, rb0, rb1);
+      if nuevo <= cur then cur := nuevo; else tmp := t[a]; t[a] := t[b]; t[b] := tmp; end if;
+    end loop;
+    if best is null or cur < best or (cur = best and random() < 0.5) then best := cur; bestt := t; end if;
+  end loop;
+  -- equipos ordenados por llegada promedio: los que llegaron antes entran a jugar primero
+  select jsonb_agg(ids order by prom) into res from (
+    select jsonb_agg(to_jsonb(p_ids[x]) order by x) as ids, avg(x) as prom
+    from generate_series(1, n) x group by bestt[x]
+  ) q;
+  return res;
+end $$;
+
+revoke all on function public._costo(int[], int, int[], text[], text[], int[], int[], int, int, int), public.armar_equipos(uuid[], int) from public, anon;
+grant execute on function public.armar_equipos(uuid[], int) to authenticated;
